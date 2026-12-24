@@ -1,0 +1,113 @@
+export const DEMO_VENUE = 'Harbour Ground, Bayview';
+
+export const HARBOUR_KINGS = {
+  code: 'HK',
+  name: 'Harbour Kings',
+  shortName: 'Harbour',
+  color: '#38BDF8',
+  squad: [
+    { id: 'hk-1', name: 'A. Nair', role: 'batter', battingStyle: 'RHB', bowlingStyle: null },
+    { id: 'hk-2', name: 'R. Verma', role: 'batter', battingStyle: 'LHB', bowlingStyle: null },
+    { id: 'hk-3', name: 'D. Mercer', role: 'batter', battingStyle: 'RHB', bowlingStyle: null },
+    { id: 'hk-4', name: 'S. Kulkarni', role: 'wk', battingStyle: 'RHB', bowlingStyle: null },
+    {
+      id: 'hk-5',
+      name: 'K. Pillai',
+      role: 'allrounder',
+      battingStyle: 'LHB',
+      bowlingStyle: 'LA medium',
+    },
+    {
+      id: 'hk-6',
+      name: 'J. Okafor',
+      role: 'allrounder',
+      battingStyle: 'RHB',
+      bowlingStyle: 'RM fast',
+    },
+    { id: 'hk-7', name: 'T. Brooks', role: 'batter', battingStyle: 'RHB', bowlingStyle: null },
+    {
+      id: 'hk-8',
+      name: 'M. Patel',
+      role: 'bowler',
+      battingStyle: 'RHB',
+      bowlingStyle: 'Leg spin',
+    },
+    {
+      id: 'hk-9',
+      name: 'N. Farooq',
+      role: 'bowler',
+      battingStyle: 'LHB',
+      bowlingStyle: 'LA fast',
+    },
+    {
+      id: 'hk-10',
+      name: 'L. Gomez',
+      role: 'bowler',
+      battingStyle: 'RHB',
+      bowlingStyle: 'Off spin',
+    },
+    {
+      id: 'hk-11',
+      name: 'H. Reid',
+      role: 'bowler',
+      battingStyle: 'RHB',
+      bowlingStyle: 'RF medium',
+    },
+  ],
+};
+
+export const REDWOOD_STRIKERS = {
+  code: 'RS',
+  name: 'Redwood Strikers',
+  shortName: 'Redwood',
+  color: '#F43F5E',
+  squad: [
+    { id: 'rs-1', name: 'C. Bennett', role: 'batter', battingStyle: 'RHB', bowlingStyle: null },
+    { id: 'rs-2', name: 'V. Menon', role: 'batter', battingStyle: 'LHB', bowlingStyle: null },
+    { id: 'rs-3', name: 'P. Deshmukh', role: 'wk', battingStyle: 'RHB', bowlingStyle: null },
+    { id: 'rs-4', name: 'O. Lindholm', role: 'batter', battingStyle: 'LHB', bowlingStyle: null },
+    {
+      id: 'rs-5',
+      name: 'R. Siddiqui',
+      role: 'allrounder',
+      battingStyle: 'RHB',
+      bowlingStyle: 'Off spin',
+    },
+    {
+      id: 'rs-6',
+      name: 'E. Alvarez',
+      role: 'allrounder',
+      battingStyle: 'LHB',
+      bowlingStyle: 'LA medium',
+    },
+    { id: 'rs-7', name: 'G. Rao', role: 'batter', battingStyle: 'RHB', bowlingStyle: null },
+    {
+      id: 'rs-8',
+      name: 'B. Dawson',
+      role: 'bowler',
+      battingStyle: 'RHB',
+      bowlingStyle: 'RF fast',
+    },
+    {
+      id: 'rs-9',
+      name: 'I. Chowdhury',
+      role: 'bowler',
+      battingStyle: 'LHB',
+      bowlingStyle: 'SLA spin',
+    },
+    {
+      id: 'rs-10',
+      name: 'Z. Malik',
+      role: 'bowler',
+      battingStyle: 'RHB',
+      bowlingStyle: 'RM fast',
+    },
+    {
+      id: 'rs-11',
+      name: 'F. Mensah',
+      role: 'bowler',
+      battingStyle: 'RHB',
+      bowlingStyle: 'Leg spin',
+    },
+  ],
+};

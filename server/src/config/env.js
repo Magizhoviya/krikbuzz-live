@@ -23,7 +23,9 @@ export const env = {
   isTest: process.env.NODE_ENV === 'test',
   clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
   mongodbUri: process.env.MONGODB_URI || '',
-  jwtSecret: process.env.JWT_SECRET || '',
+  get jwtSecret() {
+    return process.env.JWT_SECRET || '';
+  },
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '24h',
   adminName: process.env.ADMIN_NAME || 'Match Admin',
   adminEmail: process.env.ADMIN_EMAIL || '',
