@@ -31,14 +31,12 @@ after(async () => {
 
 describe('Auth module', () => {
   it('signs up a new user and always forces role=fan', async () => {
-    const res = await request(app)
-      .post('/api/auth/signup')
-      .send({
-        name: 'Asha Rao',
-        email: 'Asha@Example.com',
-        password: 'password123',
-        role: 'admin',
-      });
+    const res = await request(app).post('/api/auth/signup').send({
+      name: 'Asha Rao',
+      email: 'Asha@Example.com',
+      password: 'password123',
+      role: 'admin',
+    });
 
     assert.equal(res.status, 201);
     assert.ok(res.body.token);
