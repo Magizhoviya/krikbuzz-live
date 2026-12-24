@@ -16,6 +16,11 @@ import { createPredictionSchema } from '../predictions/prediction.schemas.js';
 import { getLeaderboardController } from '../leaderboard/leaderboard.controller.js';
 import { createPostChatController, getChatController } from '../chat/chat.controller.js';
 import { createChatSchema } from '../chat/chat.schemas.js';
+import {
+  askController,
+  askSchema,
+  getSuggestedQuestionsController,
+} from '../ask/ask.controller.js';
 import { sendSimulatorCommand } from '../admin/admin.service.js';
 
 export function createMatchesRouter({ getEventBus, chatLimiter = null }) {
@@ -51,6 +56,9 @@ export function createMatchesRouter({ getEventBus, chatLimiter = null }) {
     validate(createChatSchema),
     createPostChatController(getEventBus)
   );
+
+  router.get('/:id/ask/suggestions', getSuggestedQuestionsController);
+  router.post('/:id/ask', validate(askSchema), askController);
 
   router.post('/:id/simulate', requireAuth, requireRole('admin'), async (req, res, next) => {
     try {

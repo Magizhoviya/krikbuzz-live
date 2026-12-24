@@ -10,6 +10,7 @@ import { attachWebSocketGateway } from './modules/websocket/wsGateway.js';
 import { ensureDemoMatch } from './modules/simulator/engine.js';
 import { settleOverPredictions } from './modules/predictions/prediction.service.js';
 import { updateSimulatorStatus } from './modules/admin/admin.service.js';
+import { createCommentaryQueue } from './modules/commentary/commentary.service.js';
 import { logger } from './utils/logger.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -42,32 +43,36 @@ async function start() {
     });
   }
 
+  const commentaryQueue = createCommentaryQueue({ eventBus });
+
   let wsGateway = null;
   const app = createApp({
     eventBus,
     getWsGateway: () => wsGateway,
+    getCommentaryStatus: () => commentaryQueue.getStatus(),
   });
 
   const server = http.createServer(app);
   wsGateway = attachWebSocketGateway({
     server,
     eventBus,
-    onBallEvent: async (_ballEvent, completedOverContext) => {
+    onBallEvent: async (ballEvent, completedOverContext) => {
+      // Queue AI commentary strictly AFTER the live ball has already been broadcast.
+      commentaryQueue.enqueue(ballEvent.ball);
+
       if (!completedOverContext) return;
       const settled = await settleOverPredictions(completedOverContext);
-      if (settled.settledCount > 0 || completedOverContext) {
-        await eventBus.publish(BUS_CHANNELS.MATCH_EVENTS, {
-          type: 'prediction_results',
-          matchId: completedOverContext.matchId,
-          cycle: completedOverContext.cycle,
-          innings: completedOverContext.innings,
-          over: completedOverContext.over,
-          actualRuns: completedOverContext.actualRuns,
-          actualBucket: settled.actualBucket,
-          voided: Boolean(completedOverContext.voided),
-          settledCount: settled.settledCount,
-        });
-      }
+      await eventBus.publish(BUS_CHANNELS.MATCH_EVENTS, {
+        type: 'prediction_results',
+        matchId: completedOverContext.matchId,
+        cycle: completedOverContext.cycle,
+        innings: completedOverContext.innings,
+        over: completedOverContext.over,
+        actualRuns: completedOverContext.actualRuns,
+        actualBucket: settled.actualBucket,
+        voided: Boolean(completedOverContext.voided),
+        settledCount: settled.settledCount,
+      });
     },
   });
   await wsGateway.ready;
