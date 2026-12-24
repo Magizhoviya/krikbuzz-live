@@ -190,7 +190,7 @@ export async function answerMatchQuestion(matchId, rawQuestion) {
         supported: true,
         intent,
         groundedFacts: facts,
-        answer: `${top.name} (${top.team}) is the top scorer with ${top.runs} runs off ${top.balls} balls (${top.fours} fours, ${top.sixes} sixes).`,
+        answer: `${top.name} (${top.team}) is the top scorer with ${top.runs} run${top.runs === 1 ? '' : 's'} off ${top.balls} ball${top.balls === 1 ? '' : 's'} (${top.fours} four${top.fours === 1 ? '' : 's'}, ${top.sixes} six${top.sixes === 1 ? '' : 'es'}).`,
       };
     }
 
