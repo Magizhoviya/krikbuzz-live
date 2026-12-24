@@ -4,10 +4,12 @@ import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { assertServerEnv, env } from './config/env.js';
 import { connectDb, disconnectDb } from './config/db.js';
-import { createEventBus } from './config/eventBus.js';
+import { BUS_CHANNELS, createEventBus } from './config/eventBus.js';
 import { createApp } from './app.js';
 import { attachWebSocketGateway } from './modules/websocket/wsGateway.js';
 import { ensureDemoMatch } from './modules/simulator/engine.js';
+import { settleOverPredictions } from './modules/predictions/prediction.service.js';
+import { updateSimulatorStatus } from './modules/admin/admin.service.js';
 import { logger } from './utils/logger.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -23,7 +25,10 @@ async function start() {
     isWorker: false,
   });
 
-  // Fork the simulator as a separate worker process when using local IPC.
+  await eventBus.subscribe(BUS_CHANNELS.SIM_STATUS, (status) => {
+    updateSimulatorStatus(status);
+  });
+
   let worker = null;
   if (env.eventBusAdapter === 'ipc') {
     const workerPath = path.resolve(__dirname, './modules/simulator/worker.js');
@@ -37,9 +42,34 @@ async function start() {
     });
   }
 
-  const app = createApp({ eventBus });
+  let wsGateway = null;
+  const app = createApp({
+    eventBus,
+    getWsGateway: () => wsGateway,
+  });
+
   const server = http.createServer(app);
-  const wsGateway = attachWebSocketGateway({ server, eventBus });
+  wsGateway = attachWebSocketGateway({
+    server,
+    eventBus,
+    onBallEvent: async (_ballEvent, completedOverContext) => {
+      if (!completedOverContext) return;
+      const settled = await settleOverPredictions(completedOverContext);
+      if (settled.settledCount > 0 || completedOverContext) {
+        await eventBus.publish(BUS_CHANNELS.MATCH_EVENTS, {
+          type: 'prediction_results',
+          matchId: completedOverContext.matchId,
+          cycle: completedOverContext.cycle,
+          innings: completedOverContext.innings,
+          over: completedOverContext.over,
+          actualRuns: completedOverContext.actualRuns,
+          actualBucket: settled.actualBucket,
+          voided: Boolean(completedOverContext.voided),
+          settledCount: settled.settledCount,
+        });
+      }
+    },
+  });
   await wsGateway.ready;
 
   server.listen(env.port, () => {
