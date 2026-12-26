@@ -12,6 +12,7 @@ export function createApp({
   getWsGateway = () => null,
   getCommentaryStatus = () => null,
   chatLimiter = null,
+  askLimiter = null,
   mountExtraRoutes = null,
 } = {}) {
   const app = express();
@@ -31,7 +32,7 @@ export function createApp({
   });
 
   app.use('/api/auth', authRouter);
-  app.use('/api/matches', createMatchesRouter({ getEventBus, chatLimiter }));
+  app.use('/api/matches', createMatchesRouter({ getEventBus, chatLimiter, askLimiter }));
   app.use('/api/admin', createAdminRouter({ getEventBus, getWsGateway, getCommentaryStatus }));
 
   if (mountExtraRoutes) {

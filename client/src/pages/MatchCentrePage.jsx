@@ -83,16 +83,33 @@ export function MatchCentrePage() {
                 aria-label="Match centre sections"
                 className="flex overflow-x-auto border-b border-rule bg-secondary px-2 md:mt-4 md:bg-transparent md:px-0"
               >
-                {TABS.map((tab) => {
+                {TABS.map((tab, index) => {
                   const selected = activeTab === tab.id;
                   return (
                     <button
                       key={tab.id}
+                      id={`match-tab-${tab.id}`}
                       role="tab"
                       type="button"
                       aria-selected={selected}
+                      aria-controls={`match-panel-${tab.id}`}
+                      tabIndex={selected ? 0 : -1}
                       onClick={() => setActiveTab(tab.id)}
-                      className={`relative shrink-0 px-3 py-2.5 text-xs font-semibold transition-colors md:px-4 md:text-sm ${
+                      onKeyDown={(e) => {
+                        let nextIdx = null;
+                        if (e.key === 'ArrowRight') nextIdx = (index + 1) % TABS.length;
+                        else if (e.key === 'ArrowLeft')
+                          nextIdx = (index - 1 + TABS.length) % TABS.length;
+                        else if (e.key === 'Home') nextIdx = 0;
+                        else if (e.key === 'End') nextIdx = TABS.length - 1;
+                        if (nextIdx !== null) {
+                          e.preventDefault();
+                          const nextTab = TABS[nextIdx];
+                          setActiveTab(nextTab.id);
+                          document.getElementById(`match-tab-${nextTab.id}`)?.focus();
+                        }
+                      }}
+                      className={`relative min-h-[44px] shrink-0 px-3 py-2.5 text-xs font-semibold transition-colors md:px-4 md:text-sm ${
                         selected ? 'text-accent' : 'text-muted hover:text-ink'
                       }`}
                     >
@@ -109,7 +126,12 @@ export function MatchCentrePage() {
                 })}
               </div>
 
-              <div className="px-4 py-4 md:px-0">
+              <div
+                id={`match-panel-${activeTab}`}
+                role="tabpanel"
+                aria-labelledby={`match-tab-${activeTab}`}
+                className="px-4 py-4 md:px-0"
+              >
                 {activeTab === 'commentary' ? <CommentaryFeed balls={balls} /> : null}
                 {activeTab === 'scorecard' ? <ScorecardTable innings={innings} /> : null}
                 {activeTab === 'predictions' ? (
@@ -125,7 +147,9 @@ export function MatchCentrePage() {
                 {activeTab === 'chat' ? (
                   <ChatPanel matchId={id} incomingMessage={latestChatMessage} />
                 ) : null}
-                {activeTab === 'ask' ? <AskPanel matchId={id} /> : null}
+                {activeTab === 'ask' ? (
+                  <AskPanel key={id} matchId={id} scoreboard={scoreboard} />
+                ) : null}
               </div>
             </div>
 

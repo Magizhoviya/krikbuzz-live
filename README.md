@@ -16,7 +16,8 @@ Live sports feeds fail in predictable ways: sequence gaps after brief disconnect
 - **Over predictions & leaderboard:** Buckets `0-5`, `6-10`, and `11+`. Locks on the first delivery of an over (legal or illegal) inside a transaction that writes to `Match.predictionRevision` to prevent races against the simulator. Exact match earns 10 points, adjacent bucket earns 3, miss earns 0, incomplete over is voided. Settlement is idempotent. Leaderboard filters by the current cycle with tie-breaking by points, correct count, accuracy, then equal rank.
 - **Moderated fan chat:** Authenticated match room with server-side sliding-window rate limit (5 messages per 10 seconds -> `429`), local checks followed by Gemini structured classification (`422` rejected, never stored or broadcast), and fail-closed `503` when moderation is unavailable.
 - **Non-blocking commentary queue:** Broadcasts the ball first, then queues optional Gemini commentary generation in a bounded FIFO queue with RPM rate limiting. Timeout, cap, or failure keeps varied deterministic system commentary.
-- **Ask the Match:** Maps questions to a fixed allowlist of 14 supported intents plus `unsupported`. Every number comes from MongoDB queries in code. Unsupported questions are refused plainly.
+- **Ask the Match (text + voice):** Maps questions to a fixed allowlist of 15 supported intents (including forgiving player-name stats with ambiguity refusal) plus `unsupported`. Every number comes from MongoDB queries in code. Rate-limited at `15 requests / 60 seconds` per caller (`429`). Includes optional browser-native `SpeechRecognition` voice input (editable review, never auto-submits) and `SpeechSynthesis` spoken answers (cricket speech formatting, stop/replay, off-by-default persisted auto-read).
+- **Privacy note for Voice Ask the Match:** Krikbuzz Live never records, uploads, or stores audio. Voice input uses the browser's built-in `SpeechRecognition` / `webkitSpeechRecognition` API (requires HTTPS or `localhost`); some browsers send speech to their vendor's servers to transcribe it. Typing always works when speech APIs are unavailable.
 - **Auth & admin controls:** bcrypt hashing, expiring JWTs, public signup always forced to `fan`, initial admin created via seed script, and admin console with simulator start/stop/manual-tick controls, lease state, WS client count, moderation counters, and recent activity.
 - **Responsive UI (10 screens):** Home, Match Centre (Commentary, Scorecard, Predictions, Leaderboard, Chat, Ask tabs), Predictions, Leaderboard, Fan Chat, Ask the Match, Login, Signup, Profile, and Admin.
 
@@ -82,7 +83,7 @@ Uniform error shape:
 | `GET /api/matches/:id/chat?limit=50` | public | Recent approved messages ascending |
 | `POST /api/matches/:id/chat` | JWT | `{ text }`; `429` rate limit, `422` rejected, `503` moderation down |
 | `GET /api/matches/:id/ask/suggestions` | public | Suggested match questions |
-| `POST /api/matches/:id/ask` | public | `{ question }` -> `{ answer, intent, groundedFacts, supported }` |
+| `POST /api/matches/:id/ask` | public (rate-limited) | `{ question }` -> `{ answer, intent, groundedFacts, supported }`; `15 req / 60s` per caller (`429`), `404` if match missing |
 | `POST /api/matches/:id/simulate` | admin | Sends single-delivery command over event bus |
 | `GET /api/admin/overview` | admin | Simulator, lease, event bus, WS clients, counts, moderation, commentary |
 | `POST /api/admin/simulator/start` | admin | Sends `start` command over event bus |
@@ -169,13 +170,14 @@ Open `http://localhost:5173`.
 
 ## Tests and measured performance
 
-Run the full automated test suite (uses `MongoMemoryReplSet`, zero external services required):
+Run the server and client automated test suites (uses `MongoMemoryReplSet` on the server and zero-dependency `node --test` on the client):
 
 ```bash
 npm test
+npm --prefix client test
 ```
 
-Latest verified run: **24 / 24 passing** across 6 suites (`auth`, `simulator`, `websocket`, `predictions`, `chat`, `ai`).
+See [MANUAL_TEST_PLAN.md](MANUAL_TEST_PLAN.md), [ENGINEERING_CHANGELOG.md](ENGINEERING_CHANGELOG.md), and [INTERVIEW_TECHNICAL_TALKING_POINTS.md](INTERVIEW_TECHNICAL_TALKING_POINTS.md). Browser support is intentionally not claimed for untested browsers; real microphone, speaker, and mobile checks are marked `Not run` in `MANUAL_TEST_PLAN.md`.
 
 Run lint, format check, and client production build:
 

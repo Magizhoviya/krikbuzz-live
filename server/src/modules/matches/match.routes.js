@@ -23,7 +23,7 @@ import {
 } from '../ask/ask.controller.js';
 import { sendSimulatorCommand } from '../admin/admin.service.js';
 
-export function createMatchesRouter({ getEventBus, chatLimiter = null }) {
+export function createMatchesRouter({ getEventBus, chatLimiter = null, askLimiter = null }) {
   const router = Router();
   const limiter =
     chatLimiter ||
@@ -32,6 +32,14 @@ export function createMatchesRouter({ getEventBus, chatLimiter = null }) {
       windowMs: 10000,
       keyFn: (req) => `${req.params.id}:${req.user?._id?.toString() || req.ip}`,
       message: 'Rate limit reached: max 5 messages per 10 seconds.',
+    });
+  const askRateLimiter =
+    askLimiter ||
+    createSlidingWindowLimiter({
+      maxRequests: 15,
+      windowMs: 60000,
+      keyFn: (req) => `ask:${req.user?._id?.toString() || req.ip}`,
+      message: 'Too many Ask requests. Wait a moment before asking again.',
     });
 
   router.get('/', listMatchesController);
@@ -58,7 +66,7 @@ export function createMatchesRouter({ getEventBus, chatLimiter = null }) {
   );
 
   router.get('/:id/ask/suggestions', getSuggestedQuestionsController);
-  router.post('/:id/ask', validate(askSchema), askController);
+  router.post('/:id/ask', optionalAuth, askRateLimiter, validate(askSchema), askController);
 
   router.post('/:id/simulate', requireAuth, requireRole('admin'), async (req, res, next) => {
     try {
