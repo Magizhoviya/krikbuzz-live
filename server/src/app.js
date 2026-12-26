@@ -59,6 +59,17 @@ export function createApp({
   );
   app.use(express.json({ limit: '64kb' }));
 
+  app.get('/', (_req, res) => {
+    res.json({
+      name: 'Krikbuzz Live API',
+      status: 'ok',
+      health: '/api/health',
+      dbHealth: '/api/health/db',
+      matches: '/api/matches',
+      websocket: '/ws',
+    });
+  });
+
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
