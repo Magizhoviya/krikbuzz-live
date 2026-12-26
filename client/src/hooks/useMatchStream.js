@@ -178,6 +178,18 @@ export function useMatchStream(
           onPredictionResults: (results) => {
             callbacksRef.current.onPredictionResults?.(results);
           },
+          onPredictionsStatus: (statusEvent) => {
+            if (cancelled) return;
+            setScoreboard((prev) => {
+              if (statusEvent.scoreboard) return statusEvent.scoreboard;
+              if (!prev) return prev;
+              return {
+                ...prev,
+                predictionsOpen: Boolean(statusEvent.predictionsOpen),
+                predictionsClosedReason: statusEvent.predictionsClosedReason || null,
+              };
+            });
+          },
           onMatchCycle: (event) => {
             if (cancelled) return;
             if (event.scoreboard) {

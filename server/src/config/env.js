@@ -48,6 +48,8 @@ export const env = {
   cricketApiKey: process.env.CRICKET_API_KEY || '',
   cricketApiBaseUrl: process.env.CRICKET_API_BASE_URL || 'https://api.cricapi.com/v1',
   cricketApiCacheMs: toInt(process.env.CRICKET_API_CACHE_MS, 300000),
+  wsMaxClients: toInt(process.env.WS_MAX_CLIENTS, 5000),
+  readCacheTtlMs: toInt(process.env.READ_CACHE_TTL_MS, 1500),
 };
 
 export function assertServerEnv() {

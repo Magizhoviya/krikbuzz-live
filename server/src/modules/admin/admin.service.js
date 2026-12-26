@@ -8,6 +8,8 @@ import { Prediction } from '../predictions/prediction.model.js';
 import { SimulatorLease } from '../simulator/lease.model.js';
 import { getModerationStatus } from '../moderation/moderation.service.js';
 import { formatScoreboard } from '../scoreboard/scoreboard.service.js';
+import { invalidateMatchReadCache } from '../matches/match.service.js';
+import { ApiError } from '../../middleware/errorHandler.js';
 
 const simulatorState = {
   matchId: 'demo',
@@ -40,6 +42,48 @@ export async function sendSimulatorCommand(eventBus, action, matchId = 'demo') {
     requestedAt: new Date().toISOString(),
   });
   return { accepted: true, commandId };
+}
+
+export async function setPredictionsOpen({ matchId = 'demo', open, reason = null, eventBus }) {
+  const cleanReason = open
+    ? null
+    : String(reason || '').trim() || 'Predictions paused by match admin.';
+
+  const updated = await Match.findOneAndUpdate(
+    { matchId },
+    {
+      $set: {
+        predictionsOpen: Boolean(open),
+        predictionsClosedReason: cleanReason,
+        predictionsUpdatedAt: new Date(),
+      },
+    },
+    { new: true }
+  ).lean();
+
+  if (!updated) {
+    throw new ApiError(404, 'MATCH_NOT_FOUND', `Match "${matchId}" was not found.`);
+  }
+
+  invalidateMatchReadCache(matchId);
+  const scoreboard = formatScoreboard(updated);
+
+  if (eventBus) {
+    await eventBus.publish(BUS_CHANNELS.MATCH_EVENTS, {
+      type: 'predictions_status',
+      matchId,
+      predictionsOpen: scoreboard.predictionsOpen,
+      predictionsClosedReason: scoreboard.predictionsClosedReason,
+      scoreboard,
+    });
+  }
+
+  return {
+    matchId,
+    predictionsOpen: scoreboard.predictionsOpen,
+    predictionsClosedReason: scoreboard.predictionsClosedReason,
+    scoreboard,
+  };
 }
 
 export async function getAdminOverview({

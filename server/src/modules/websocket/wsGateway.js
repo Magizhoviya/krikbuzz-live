@@ -3,13 +3,14 @@ import jwt from 'jsonwebtoken';
 import { Match } from '../matches/match.model.js';
 import { Ball } from '../balls/ball.model.js';
 import { formatScoreboard } from '../scoreboard/scoreboard.service.js';
+import { invalidateMatchReadCache } from '../matches/match.service.js';
+import { invalidateLeaderboardCache } from '../leaderboard/leaderboard.service.js';
 import { BUS_CHANNELS } from '../../config/eventBus.js';
 import { env } from '../../config/env.js';
 import { logger } from '../../utils/logger.js';
 
 const MAX_BUFFER_SIZE = 500;
 const MAX_BUFFERED_AMOUNT_BYTES = 1024 * 1024; // 1 MB backpressure guard
-const MAX_TOTAL_CLIENTS = 1000;
 const MAX_REPLAY_BALLS = 200;
 
 function isAllowedOrigin(origin) {
@@ -40,7 +41,7 @@ function resolveUserIdFromToken(token) {
   }
 }
 
-function safeSend(ws, payload) {
+function safeSend(ws, payload, preSerialized = null) {
   if (ws.readyState !== WebSocket.OPEN) return false;
   if (ws.bufferedAmount > MAX_BUFFERED_AMOUNT_BYTES) {
     logger.warn('Closing backed-up WebSocket client', { bufferedAmount: ws.bufferedAmount });
@@ -48,7 +49,7 @@ function safeSend(ws, payload) {
     return false;
   }
   try {
-    ws.send(JSON.stringify(payload));
+    ws.send(preSerialized ?? JSON.stringify(payload));
     return true;
   } catch (err) {
     logger.warn('Failed to send WebSocket message', { err: err.message });
@@ -62,11 +63,12 @@ export function attachWebSocketGateway({
   heartbeatIntervalMs = 15000,
   onBallEvent = null,
 }) {
+  const maxTotalClients = env.wsMaxClients || 5000;
   const wss = new WebSocketServer({
     server,
     path: '/ws',
     verifyClient: ({ origin }, done) => {
-      if (wss.clients.size >= MAX_TOTAL_CLIENTS) {
+      if (wss.clients.size >= maxTotalClients) {
         return done(false, 503, 'Server at WebSocket capacity');
       }
       if (!isAllowedOrigin(origin)) {
@@ -109,7 +111,7 @@ export function attachWebSocketGateway({
     }
   }
 
-  function deliverToClient(ws, event) {
+  function deliverToClient(ws, event, preSerialized = null) {
     if (ws._kbState === 'buffering') {
       if (ws._kbBuffer.length >= MAX_BUFFER_SIZE) {
         ws.close(1013, 'Replay buffer overflow');
@@ -118,22 +120,25 @@ export function attachWebSocketGateway({
       ws._kbBuffer.push(event);
       return;
     }
-    safeSend(ws, event);
+    safeSend(ws, event, preSerialized);
   }
 
   function broadcast(matchId, event) {
     const room = rooms.get(matchId);
     if (!room || room.size === 0) return;
+    // Serialize once per room broadcast instead of once per connected socket.
+    const preSerialized = JSON.stringify(event);
     for (const ws of room) {
-      deliverToClient(ws, event);
+      deliverToClient(ws, event, preSerialized);
     }
   }
 
   function sendToUser(userId, event) {
     const sockets = userSockets.get(String(userId));
     if (!sockets || sockets.size === 0) return;
+    const preSerialized = JSON.stringify(event);
     for (const ws of sockets) {
-      deliverToClient(ws, event);
+      deliverToClient(ws, event, preSerialized);
     }
   }
 
@@ -143,6 +148,17 @@ export function attachWebSocketGateway({
     // Keep completedOverContext internal to the API process.
     const internalContext = outbound.completedOverContext;
     delete outbound.completedOverContext;
+
+    if (
+      outbound.type === 'ball' ||
+      outbound.type === 'match_cycle' ||
+      outbound.type === 'predictions_status'
+    ) {
+      invalidateMatchReadCache(outbound.matchId);
+    }
+    if (outbound.type === 'prediction_results' || outbound.type === 'match_cycle') {
+      invalidateLeaderboardCache(outbound.matchId);
+    }
 
     // Never broadcast private user moderation events to unauthenticated sockets.
     if (outbound.type === 'user_moderation_updated' && outbound.userId) {

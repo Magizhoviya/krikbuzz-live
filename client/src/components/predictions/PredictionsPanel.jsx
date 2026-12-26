@@ -44,7 +44,9 @@ export function PredictionsPanel({
   const lastStartedOver = scoreboard?.lastStartedOver || 0;
   const nextOver = Math.min(20, lastStartedOver + 1);
   const isCompleted = scoreboard?.status === 'completed';
-  const canPredictOver = !isCompleted && nextOver > lastStartedOver && lastStartedOver < 20;
+  const closedByAdmin = scoreboard?.predictionsOpen === false;
+  const canPredictOver =
+    !closedByAdmin && !isCompleted && nextOver > lastStartedOver && lastStartedOver < 20;
 
   const existingForNext = data.predictions.find(
     (p) => p.innings === currentInnings && p.over === nextOver
@@ -78,16 +80,21 @@ export function PredictionsPanel({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="font-score text-lg font-bold uppercase tracking-wide text-ink">
-              {canPredictOver
-                ? `Over ${nextOver} · Innings ${currentInnings}`
-                : isCompleted
-                  ? 'Cycle complete'
-                  : 'All overs started'}
+              {closedByAdmin
+                ? 'Predictions closed'
+                : canPredictOver
+                  ? `Over ${nextOver} · Innings ${currentInnings}`
+                  : isCompleted
+                    ? 'Cycle complete'
+                    : 'All overs started'}
             </p>
             <p className="text-xs text-muted">
-              {canPredictOver
-                ? `Locks on the first delivery of over ${nextOver} (legal or extra).`
-                : 'New predictions open when the next innings or cycle begins.'}
+              {closedByAdmin
+                ? scoreboard?.predictionsClosedReason ||
+                  'Predictions are paused by the match admin.'
+                : canPredictOver
+                  ? `Locks on the first delivery of over ${nextOver} (legal or extra).`
+                  : 'New predictions open when the next innings or cycle begins.'}
             </p>
           </div>
           {existingForNext ? (
@@ -96,9 +103,9 @@ export function PredictionsPanel({
               Picked {existingForNext.bucket}
             </span>
           ) : !canPredictOver ? (
-            <span className="inline-flex items-center gap-1 rounded-sm border border-rule bg-secondary px-2 py-0.5 text-xs text-muted">
+            <span className="inline-flex items-center gap-1 rounded-sm border border-wicket/40 bg-wicket/10 px-2 py-0.5 text-xs font-medium text-wicket">
               <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-              Closed
+              {closedByAdmin ? 'Closed by admin' : 'Closed'}
             </span>
           ) : null}
         </div>

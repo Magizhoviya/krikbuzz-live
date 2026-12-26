@@ -90,6 +90,10 @@ const matchSchema = new mongoose.Schema(
     lastSeq: { type: Number, default: 0 },
     // Touched by both simulator and prediction transactions to guarantee write conflicts on race.
     predictionRevision: { type: Number, default: 0 },
+    // Admin override to pause or resume over predictions across all clients.
+    predictionsOpen: { type: Boolean, default: true },
+    predictionsClosedReason: { type: String, default: null, maxlength: 200 },
+    predictionsUpdatedAt: { type: Date, default: null },
     nextCycleAt: { type: Date, default: null },
   },
   {

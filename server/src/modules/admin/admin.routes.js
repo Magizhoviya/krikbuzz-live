@@ -4,12 +4,17 @@ import { requireAuth, requireRole } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
 import { createSlidingWindowLimiter } from '../../middleware/rateLimit.js';
 import { env } from '../../config/env.js';
-import { getAdminOverview, sendSimulatorCommand } from './admin.service.js';
+import { getAdminOverview, sendSimulatorCommand, setPredictionsOpen } from './admin.service.js';
 import { loginAdmin } from './adminAuth.service.js';
 
 const adminLoginSchema = z.object({
   email: z.string().trim().email('Enter a valid admin email.'),
   password: z.string().min(1, 'Password is required.'),
+});
+const predictionsToggleSchema = z.object({
+  matchId: z.string().trim().min(1).max(64).optional(),
+  open: z.boolean(),
+  reason: z.string().trim().max(200).optional(),
 });
 
 const matchIdQuerySchema = z.object({
@@ -105,6 +110,40 @@ export function createAdminRouter({ getEventBus, getWsGateway, getCommentaryStat
       return next(err);
     }
   });
+
+  router.post('/predictions/status', validate(predictionsToggleSchema), async (req, res, next) => {
+    try {
+      const matchId = req.body?.matchId || env.demoMatchId;
+      const result = await setPredictionsOpen({
+        matchId,
+        open: req.body.open,
+        reason: req.body.reason,
+        eventBus: getEventBus(),
+      });
+      return res.json(result);
+    } catch (err) {
+      return next(err);
+    }
+  });
+
+  router.post(
+    '/predictions/status',
+    validate(predictionsToggleSchema),
+    async (req, res, next) => {
+      try {
+        const matchId = req.body?.matchId || env.demoMatchId;
+        const result = await setPredictionsOpen({
+          matchId,
+          open: req.body.open,
+          reason: req.body.reason,
+          eventBus: getEventBus(),
+        });
+        return res.json(result);
+      } catch (err) {
+        return next(err);
+      }
+    }
+  );
 
   // User moderation & directory
   router.get('/users', validate(adminUsersQuerySchema, 'query'), async (req, res, next) => {

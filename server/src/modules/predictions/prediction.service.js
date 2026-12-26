@@ -17,6 +17,7 @@ export async function createPrediction({ userId, matchId, innings, over, bucket 
       {
         matchId,
         status: { $in: ['live', 'innings_break', 'scheduled'] },
+        predictionsOpen: { $ne: false },
         currentInnings: innings,
         lastStartedOver: { $lt: over },
       },
@@ -28,6 +29,13 @@ export async function createPrediction({ userId, matchId, innings, over, bucket 
       const match = await Match.findOne({ matchId }).session(session).lean();
       if (!match) {
         throw new ApiError(404, 'MATCH_NOT_FOUND', `Match "${matchId}" was not found.`);
+      }
+      if (match.predictionsOpen === false) {
+        throw new ApiError(
+          409,
+          'PREDICTIONS_CLOSED_BY_ADMIN',
+          match.predictionsClosedReason || 'Predictions are currently closed by the match admin.'
+        );
       }
       if (match.status === 'completed') {
         throw new ApiError(

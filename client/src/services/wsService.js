@@ -176,6 +176,11 @@ export function createMatchSocket({ matchId, initialSeq = 0, handlers = {} }) {
       return;
     }
 
+    if (event.type === 'predictions_status') {
+      handlers.onPredictionsStatus?.(event);
+      return;
+    }
+
     if (event.type === 'match_cycle') {
       handlers.onMatchCycle?.(event);
     }
@@ -184,8 +189,9 @@ export function createMatchSocket({ matchId, initialSeq = 0, handlers = {} }) {
   function scheduleReconnect() {
     if (closedByUser) return;
     reconnectAttempt += 1;
-    const baseDelay = Math.min(15000, 500 * 2 ** (reconnectAttempt - 1));
-    const jittered = Math.round(baseDelay * (0.5 + Math.random() * 0.5));
+    // Cap at 30s with full jitter to avoid thundering-herd reconnect storms.
+    const baseDelay = Math.min(30000, 500 * 2 ** (reconnectAttempt - 1));
+    const jittered = Math.round(baseDelay * (0.3 + Math.random() * 0.7));
     updateStatus('reconnecting');
     reconnectTimer = window.setTimeout(connect, jittered);
   }

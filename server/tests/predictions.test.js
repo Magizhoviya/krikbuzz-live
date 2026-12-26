@@ -208,4 +208,52 @@ describe('Predictions & leaderboard', () => {
     assert.equal(cycle2Pred.status, 201);
     assert.equal(cycle2Pred.body.prediction.cycle, 2);
   });
+
+  it('allows admins to close and reopen predictions and blocks fan submissions while closed', async () => {
+    const admin = await request(app)
+      .post('/api/auth/signup')
+      .send({ name: 'Admin Op', email: 'adminop@example.com', password: 'password123' });
+    await (
+      await import('../src/modules/users/user.model.js')
+    ).User.updateOne({ _id: admin.body.user.id }, { $set: { role: 'admin' } });
+    const fan = await createUser('Fan Op', 'fanop@example.com');
+
+    // Fan cannot toggle predictions.
+    const fanToggle = await request(app)
+      .post('/api/admin/predictions/status')
+      .set('Authorization', `Bearer ${fan.token}`)
+      .send({ matchId: 'demo', open: false, reason: 'Unauthorized attempt' });
+    assert.equal(fanToggle.status, 403);
+
+    // Admin closes predictions.
+    const closeRes = await request(app)
+      .post('/api/admin/predictions/status')
+      .set('Authorization', `Bearer ${admin.body.token}`)
+      .send({ matchId: 'demo', open: false, reason: 'Rain delay' });
+    assert.equal(closeRes.status, 200);
+    assert.equal(closeRes.body.predictionsOpen, false);
+
+    // Fan submission is rejected with 409 PREDICTIONS_CLOSED_BY_ADMIN.
+    const blockedPred = await request(app)
+      .post('/api/matches/demo/predictions')
+      .set('Authorization', `Bearer ${fan.token}`)
+      .send({ innings: 1, over: 1, bucket: '6-10' });
+    assert.equal(blockedPred.status, 409);
+    assert.equal(blockedPred.body.error.code, 'PREDICTIONS_CLOSED_BY_ADMIN');
+
+    // Admin reopens predictions.
+    const openRes = await request(app)
+      .post('/api/admin/predictions/status')
+      .set('Authorization', `Bearer ${admin.body.token}`)
+      .send({ matchId: 'demo', open: true });
+    assert.equal(openRes.status, 200);
+    assert.equal(openRes.body.predictionsOpen, true);
+
+    // Fan submission succeeds again.
+    const okPred = await request(app)
+      .post('/api/matches/demo/predictions')
+      .set('Authorization', `Bearer ${fan.token}`)
+      .send({ innings: 1, over: 1, bucket: '6-10' });
+    assert.equal(okPred.status, 201);
+  });
 });

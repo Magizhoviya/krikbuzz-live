@@ -1,6 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { Play, RotateCw, Search, ShieldAlert, Square, StepForward, X } from 'lucide-react';
+import {
+  Lock,
+  Play,
+  RotateCw,
+  Search,
+  ShieldAlert,
+  Square,
+  StepForward,
+  Unlock,
+  X,
+} from 'lucide-react';
 import { apiClient } from '../api/client.js';
 import { AppShell } from '../components/layout/AppShell.jsx';
 import { BallToken } from '../components/common/BallToken.jsx';
@@ -61,6 +71,7 @@ export function AdminPage() {
   const [confirmModal, setConfirmModal] = useState(null);
   const [reason, setReason] = useState('');
   const [duration, setDuration] = useState('1h');
+  const [closePredReason, setClosePredReason] = useState('');
 
   const [loading, setLoading] = useState(true);
   const [busyAction, setBusyAction] = useState(null);
@@ -141,6 +152,26 @@ export function AdminPage() {
       const { data } = await apiClient.post(path);
       setNotice(data.accepted ? `${label} command sent.` : data.reason || `${label} unavailable.`);
       window.setTimeout(() => void loadOverview().catch(() => {}), 400);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function togglePredictions(open) {
+    setBusyAction('predictions');
+    setError(null);
+    setNotice(null);
+    try {
+      await apiClient.post('/admin/predictions/status', {
+        matchId: 'demo',
+        open,
+        reason: open ? undefined : closePredReason.trim() || 'Predictions paused by match admin.',
+      });
+      setNotice(open ? 'Predictions opened for fans.' : 'Predictions closed for fans.');
+      if (open) setClosePredReason('');
+      await loadOverview();
     } catch (err) {
       setError(err.message);
     } finally {
@@ -476,6 +507,59 @@ export function AdminPage() {
                       >
                         {overview.moderation.lastStatus}
                       </p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded border border-rule bg-secondary p-4">
+                    <div>
+                      <p className="t-label uppercase text-muted">Predictions control</p>
+                      <p
+                        className={`font-score text-xl font-bold uppercase ${
+                          overview.match?.predictionsOpen === false ? 'text-wicket' : 'text-success'
+                        }`}
+                      >
+                        {overview.match?.predictionsOpen === false ? 'Closed by admin' : 'Open'}
+                      </p>
+                      {overview.match?.predictionsOpen === false &&
+                      overview.match?.predictionsClosedReason ? (
+                        <p className="t-label mt-0.5 text-muted">
+                          {overview.match.predictionsClosedReason}
+                        </p>
+                      ) : null}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {overview.match?.predictionsOpen !== false ? (
+                        <>
+                          <input
+                            type="text"
+                            value={closePredReason}
+                            onChange={(e) => setClosePredReason(e.target.value)}
+                            maxLength={200}
+                            placeholder="Optional reason (e.g. rain delay)"
+                            aria-label="Reason for closing predictions"
+                            className="t-secondary min-h-[44px] w-60 rounded-sm border border-rule bg-canvas px-3 text-ink placeholder:text-muted focus:border-accent"
+                          />
+                          <button
+                            type="button"
+                            disabled={busyAction === 'predictions'}
+                            onClick={() => void togglePredictions(false)}
+                            className="t-control inline-flex min-h-[44px] items-center gap-1.5 rounded-sm bg-wicket px-4 font-semibold text-canvas hover:opacity-90 disabled:opacity-40"
+                          >
+                            <Lock className="h-4 w-4" aria-hidden="true" />
+                            Close predictions
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={busyAction === 'predictions'}
+                          onClick={() => void togglePredictions(true)}
+                          className="t-control inline-flex min-h-[44px] items-center gap-1.5 rounded-sm bg-success px-4 font-semibold text-canvas hover:opacity-90 disabled:opacity-40"
+                        >
+                          <Unlock className="h-4 w-4" aria-hidden="true" />
+                          Open predictions
+                        </button>
+                      )}
                     </div>
                   </div>
 

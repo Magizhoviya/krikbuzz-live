@@ -98,6 +98,8 @@ export function formatScoreboard(match) {
     nonStriker: match.nonStriker,
     bowler: match.bowler,
     freeHit: Boolean(match.freeHit),
+    predictionsOpen: match.predictionsOpen !== false,
+    predictionsClosedReason: match.predictionsClosedReason || null,
     lastSeq: match.lastSeq,
     nextCycleAt: match.nextCycleAt || null,
     updatedAt: match.updatedAt,
