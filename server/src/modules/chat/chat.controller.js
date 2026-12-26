@@ -2,8 +2,11 @@ import { getRecentChat, postChatMessage } from './chat.service.js';
 
 export async function getChatController(req, res, next) {
   try {
-    const messages = await getRecentChat(req.params.id, req.query.limit);
-    return res.json({ messages });
+    const result = await getRecentChat(req.params.id, {
+      limit: req.query.limit,
+      before: req.query.before,
+    });
+    return res.json(result);
   } catch (err) {
     return next(err);
   }

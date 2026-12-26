@@ -66,3 +66,21 @@ An independent read-only review pass audited accessibility, security, maintainab
 - `client/src/components/chat/ChatPanel.jsx` & `client/src/pages/AdminPage.jsx` — Inline moderation + confirmation forms, fan report action, Users/Reports/Audit tabs, WCAG AA button contrast (`F-11`), `44px` touch targets (`F-14`).
 - `client/src/components/match/ScorecardTable.jsx` & `client/src/pages/MatchCentrePage.jsx` — Complete scorecard sections, `Live` and `Statistics` tabs (8 total), fixed duplicate victory margin (`F-12`).
 - `client/src/index.css` — Central `rem` typography CSS variables matching target role sizes.
+
+
+## Admin Login Fix & Chat Performance Optimization
+
+### Root Causes & Fixes
+- **Admin provisioning safety (`seedDemoData.js`, `seed.js`):** Detected that Atlas had zero admin accounts (`admin@krikbuzz.local` was created via public `/signup` as a `fan`, and `ADMIN_PASSWORD` was still the placeholder). Stopped `seed.js` from silently promoting fan accounts; both scripts now reject placeholder passwords and refuse to silently promote existing fans.
+- **Express 5 audit query validation (`admin.routes.js`):** Added Zod `auditQuerySchema` on `GET /api/admin/moderation` reading `req.validatedQuery?.limit`.
+- **Auth expiration & route guards (`api/client.js`, `AuthContext.jsx`, `LoginPage.jsx`, `AdminPage.jsx`):** Added `401 TOKEN_EXPIRED` / `INVALID_TOKEN` interceptor clearing auth and notifying login screen; waited for `authLoading` before guarding `/admin`; redirected unauthenticated `/admin` visitors to `/login`, fans to an explicit `403 Access denied` panel, and admins straight to `/admin` on login.
+- **Chat query & index optimization (`chat.model.js`, `chat.service.js`, `chat.controller.js`, `env.js`, `moderation.service.js`):** Added compound ESR index `{ matchId: 1, moderationStatus: 1, hidden: 1, createdAt: -1 }`, switched query to equality `hidden: false` (eliminating Atlas in-memory `SORT` stage), parallelized match + user lookups with `.lean()` projections, added cursor pagination (`?limit=&before=`), moved `lastActiveAt` / `blockedMessagesCount` writes off the critical path, and added `MODERATION_TIMEOUT_MS` (`4000ms` default) while keeping mandatory moderation before storage/broadcast.
+- **Frontend chat speed & reliability (`ChatPanel.jsx`, `ChatPage.jsx`, `MatchCentrePage.jsx`, `useMatchStream.js`):** Implemented optimistic UI (`pending` / `sent` / `failed` + `Retry` / `Dismiss`), deduplication across REST/WS/reconnect, `React.memo` on `ChatPanel` & `ChatMessageRow`, cursor pagination (**Load older messages**), batched `events[]` queue (fixing rapid-burst event drops), reconnect catch-up fetch, and WebSocket reconnect on `authToken` change.
+
+### Verification
+- `npm --prefix server test`: `32/32` passed.
+- `npm --prefix client test`: `7/7` passed.
+- ESLint & Prettier: `0` errors on server and client.
+- `npm --prefix client run build`: passed.
+- Live Atlas measurements: warm `GET /chat` `115.0 ms -> 56.0–64.5 ms`; Atlas `explain` `LIMIT -> FETCH -> IXSCAN` (`0 ms`, zero `SORT`); `POST /chat` fanout `1178.7 ms` (before sender HTTP `1181.7 ms` completed); local abuse reject `153.1 ms` (`422`); WS reconnect open `3.5 ms`; fan `/api/admin/*` `403`; `seed:demo` placeholder rejected; rate limit burst `[422, 422, 422, 429]`.
+- Remaining manual step: set distinct `ADMIN_EMAIL` and strong `ADMIN_PASSWORD` in `krikbuzz-live/.env` and run `npm --prefix krikbuzz-live/server run seed:demo` (plus verify UI checks in `MANUAL_TEST_PLAN.md`).

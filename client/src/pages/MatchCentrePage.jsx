@@ -33,18 +33,23 @@ const TABS = [
 
 export function MatchCentrePage() {
   const { id = 'demo' } = useParams();
-  const { applyModerationUpdate } = useAuth();
+  const { token, applyModerationUpdate } = useAuth();
   const [activeTab, setActiveTab] = useState('live');
-  const [latestChatMessage, setLatestChatMessage] = useState(null);
-  const [hiddenChatEvent, setHiddenChatEvent] = useState(null);
+  const [chatEvents, setChatEvents] = useState([]);
   const [predictionRefresh, setPredictionRefresh] = useState(0);
 
   const handleChatMessage = useCallback((message) => {
-    setLatestChatMessage(message);
+    if (!message?.id) return;
+    setChatEvents((prev) => [...prev.slice(-199), { kind: 'message', payload: message }]);
   }, []);
 
   const handleChatMessageHidden = useCallback((event) => {
-    setHiddenChatEvent({ ...event, at: Date.now() });
+    if (!event?.messageId) return;
+    setChatEvents((prev) => [...prev.slice(-199), { kind: 'hidden', payload: event }]);
+  }, []);
+
+  const handleEventsConsumed = useCallback(() => {
+    setChatEvents([]);
   }, []);
 
   const handleUserModerationUpdated = useCallback(
@@ -66,6 +71,7 @@ export function MatchCentrePage() {
     innings,
     balls,
     connectionStatus,
+    reconnectCount,
     loading,
     error,
     lastEvent,
@@ -76,6 +82,7 @@ export function MatchCentrePage() {
     onChatMessageHidden: handleChatMessageHidden,
     onUserModerationUpdated: handleUserModerationUpdated,
     onPredictionResults: handlePredictionResults,
+    authToken: token,
   });
 
   const activeInnings = innings[innings.length - 1] || null;
@@ -240,8 +247,9 @@ export function MatchCentrePage() {
                 {activeTab === 'chat' ? (
                   <ChatPanel
                     matchId={id}
-                    incomingMessage={latestChatMessage}
-                    hiddenEvent={hiddenChatEvent}
+                    events={chatEvents}
+                    onEventsConsumed={handleEventsConsumed}
+                    reconnectCount={reconnectCount}
                   />
                 ) : null}
                 {activeTab === 'ask' ? (

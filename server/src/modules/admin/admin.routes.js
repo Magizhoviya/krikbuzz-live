@@ -20,6 +20,9 @@ const reportsQuerySchema = z.object({
   status: z.enum(['all', 'open', 'dismissed', 'actioned']).optional(),
   limit: z.string().regex(/^\d+$/).optional(),
 });
+const auditQuerySchema = z.object({
+  limit: z.string().regex(/^\d+$/).optional(),
+});
 import {
   banUser,
   getAdminUserDetail,
@@ -155,9 +158,9 @@ export function createAdminRouter({ getEventBus, getWsGateway, getCommentaryStat
     }
   });
 
-  router.get('/moderation', async (req, res, next) => {
+  router.get('/moderation', validate(auditQuerySchema, 'query'), async (req, res, next) => {
     try {
-      const data = await listModerationAudit({ limit: req.query.limit });
+      const data = await listModerationAudit({ limit: req.validatedQuery?.limit });
       return res.json(data);
     } catch (err) {
       return next(err);

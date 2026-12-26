@@ -24,6 +24,7 @@ const chatMessageSchema = new mongoose.Schema(
   }
 );
 
+chatMessageSchema.index({ matchId: 1, moderationStatus: 1, hidden: 1, createdAt: -1 });
 chatMessageSchema.index({ matchId: 1, hidden: 1, createdAt: -1 });
 chatMessageSchema.index({ userId: 1, createdAt: -1 });
 

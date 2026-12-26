@@ -14,8 +14,10 @@ async function seed() {
       'ADMIN_EMAIL and ADMIN_PASSWORD must be set in .env to seed the admin account.'
     );
   }
-  if (env.adminPassword.length < 8) {
-    throw new Error('ADMIN_PASSWORD must be at least 8 characters.');
+  if (env.adminPassword.length < 8 || /replace-with/i.test(env.adminPassword)) {
+    throw new Error(
+      'ADMIN_PASSWORD must be a strong non-placeholder value of at least 8 characters.'
+    );
   }
 
   await connectDb(env.mongodbUri);
@@ -33,9 +35,9 @@ async function seed() {
     });
     logger.info('Created initial admin user', { email: normalizedEmail });
   } else if (existingAdmin.role !== 'admin') {
-    existingAdmin.role = 'admin';
-    await existingAdmin.save();
-    logger.info('Promoted existing user to admin', { email: normalizedEmail });
+    throw new Error(
+      `ADMIN_EMAIL (${normalizedEmail}) already belongs to a fan account. Refusing to silently promote it. Set a separate ADMIN_EMAIL in .env and re-run seed.`
+    );
   } else {
     logger.info('Admin user already exists', { email: normalizedEmail });
   }

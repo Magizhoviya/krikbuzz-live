@@ -17,17 +17,25 @@ function mergeBallsDescending(existing, incoming, cap = 200) {
 
 export function useMatchStream(
   matchId = 'demo',
-  { onChatMessage, onChatMessageHidden, onUserModerationUpdated, onPredictionResults } = {}
+  {
+    onChatMessage,
+    onChatMessageHidden,
+    onUserModerationUpdated,
+    onPredictionResults,
+    authToken,
+  } = {}
 ) {
   const [scoreboard, setScoreboard] = useState(null);
   const [scorecard, setScorecard] = useState(null);
   const [innings, setInnings] = useState([]);
   const [balls, setBalls] = useState([]);
   const [connectionStatus, setConnectionStatus] = useState('connecting');
+  const [reconnectCount, setReconnectCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [lastEvent, setLastEvent] = useState(null);
   const [announcement, setAnnouncement] = useState('');
+  const hadConnectedRef = useRef(false);
 
   const callbacksRef = useRef({
     onChatMessage,
@@ -106,7 +114,14 @@ export function useMatchStream(
         initialSeq: snapshotSeq,
         handlers: {
           onStatusChange: (status) => {
-            if (!cancelled) setConnectionStatus(status);
+            if (cancelled) return;
+            setConnectionStatus(status);
+            if (status === 'connected') {
+              if (hadConnectedRef.current) {
+                setReconnectCount((c) => c + 1);
+              }
+              hadConnectedRef.current = true;
+            }
           },
           onScoreboardSync: (synced) => {
             if (!cancelled) setScoreboard(synced);
@@ -185,7 +200,7 @@ export function useMatchStream(
       socketRef.current?.close();
       socketRef.current = null;
     };
-  }, [matchId, loadSnapshot, refreshScorecard]);
+  }, [matchId, loadSnapshot, refreshScorecard, authToken]);
 
   return {
     scoreboard,
@@ -193,6 +208,7 @@ export function useMatchStream(
     innings,
     balls,
     connectionStatus,
+    reconnectCount,
     loading,
     error,
     lastEvent,

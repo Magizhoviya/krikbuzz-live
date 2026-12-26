@@ -14,8 +14,15 @@ async function seedDemoData() {
   if (!env.mongodbUri || /<db_password>/i.test(env.mongodbUri)) {
     throw new Error('MONGODB_URI is not configured with a valid password in krikbuzz-live/.env.');
   }
-  if (!env.adminEmail || !env.adminPassword || env.adminPassword.length < 8) {
-    throw new Error('Set ADMIN_EMAIL and a strong ADMIN_PASSWORD (8+ chars) in .env first.');
+  if (
+    !env.adminEmail ||
+    !env.adminPassword ||
+    env.adminPassword.length < 8 ||
+    /replace-with/i.test(env.adminPassword)
+  ) {
+    throw new Error(
+      'Set ADMIN_EMAIL and a strong non-placeholder ADMIN_PASSWORD (8+ chars) in krikbuzz-live/.env first.'
+    );
   }
 
   await connectDb(env.mongodbUri);
@@ -30,8 +37,14 @@ async function seedDemoData() {
       role: 'admin',
     });
     logger.info('Seeded admin account', { email: normalizedAdminEmail });
+  } else if (existingAdmin.role === 'admin') {
+    logger.info('Admin account already exists; skipped overwrite', {
+      email: normalizedAdminEmail,
+    });
   } else {
-    logger.info('Admin account already exists; skipped overwrite');
+    throw new Error(
+      `ADMIN_EMAIL (${normalizedAdminEmail}) already belongs to a fan account. Refusing to silently promote it. Choose a separate ADMIN_EMAIL in krikbuzz-live/.env and re-run seed:demo.`
+    );
   }
 
   const demoMatch = await ensureDemoMatch(env.demoMatchId);

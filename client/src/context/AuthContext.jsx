@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { apiClient, setAuthToken } from '../api/client.js';
+import { apiClient, setAuthToken, setUnauthorizedHandler } from '../api/client.js';
 
 const TOKEN_KEY = 'krikbuzz:token';
 const AuthContext = createContext(null);
@@ -14,6 +14,7 @@ export function AuthProvider({ children }) {
   });
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(Boolean(token));
+  const [sessionExpired, setSessionExpired] = useState(false);
 
   const persistToken = useCallback((nextToken) => {
     setToken(nextToken);
@@ -30,6 +31,17 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
+    setUnauthorizedHandler((code) => {
+      persistToken(null);
+      setUser(null);
+      if (code === 'TOKEN_EXPIRED') {
+        setSessionExpired(true);
+      }
+    });
+    return () => setUnauthorizedHandler(null);
+  }, [persistToken]);
+
+  useEffect(() => {
     let cancelled = false;
     async function hydrate() {
       if (!token) {
@@ -39,13 +51,20 @@ export function AuthProvider({ children }) {
         return;
       }
       setAuthToken(token);
+      setLoading(true);
       try {
         const { data } = await apiClient.get('/auth/me');
-        if (!cancelled) setUser(data.user);
-      } catch {
+        if (!cancelled) {
+          setUser(data.user);
+          setSessionExpired(false);
+        }
+      } catch (err) {
         if (!cancelled) {
           persistToken(null);
           setUser(null);
+          if (err?.code === 'TOKEN_EXPIRED') {
+            setSessionExpired(true);
+          }
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -60,6 +79,7 @@ export function AuthProvider({ children }) {
   const login = useCallback(
     async ({ email, password }) => {
       const { data } = await apiClient.post('/auth/login', { email, password });
+      setSessionExpired(false);
       persistToken(data.token);
       setUser(data.user);
       return data.user;
@@ -70,6 +90,7 @@ export function AuthProvider({ children }) {
   const signup = useCallback(
     async ({ name, email, password }) => {
       const { data } = await apiClient.post('/auth/signup', { name, email, password });
+      setSessionExpired(false);
       persistToken(data.token);
       setUser(data.user);
       return data.user;
@@ -96,13 +117,24 @@ export function AuthProvider({ children }) {
   }, []);
 
   const logout = useCallback(() => {
+    setSessionExpired(false);
     persistToken(null);
     setUser(null);
   }, [persistToken]);
 
   return (
     <AuthContext.Provider
-      value={{ token, user, loading, login, signup, logout, refreshUser, applyModerationUpdate }}
+      value={{
+        token,
+        user,
+        loading,
+        sessionExpired,
+        login,
+        signup,
+        logout,
+        refreshUser,
+        applyModerationUpdate,
+      }}
     >
       {children}
     </AuthContext.Provider>

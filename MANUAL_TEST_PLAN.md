@@ -102,3 +102,18 @@ Automated unit and API tests use mocks and cannot prove real microphones, speake
 | M-4 | Mute / Ban across refresh & match switch | Admin mutes fan for `1h` with reason; fan refreshes page and tries posting in chat | Fan sees restriction banner with reason + expiry time; server rejects POST with `403 USER_MUTED` | Not run |
 | M-5 | Fan reports message once | Fan clicks `Report`, submits reason; tries reporting same message again | First succeeds; second returns `409`; report appears under Admin -> `Reports` | Not run |
 | M-6 | Admin audit trail | Perform warn, mute, ban, unban on a test fan; open Admin -> `Audit log` | All actions appear permanently with admin name, target, duration, reason, and timestamp | Not run |
+
+
+## Admin Login Fix & Chat Performance Checks
+
+| ID | Scenario | Steps | Expected Result | Status |
+| --- | --- | --- | --- | --- |
+| A-1 | Admin provisioning safety | Keep `ADMIN_PASSWORD` placeholder and run `seed:demo`; also point `ADMIN_EMAIL` at existing fan email | Script exits non-zero; refuses placeholder and refuses silently promoting fan account | Passed (CLI verified) |
+| A-2 | Unauthenticated `/admin` redirect | Sign out and navigate directly to `http://localhost:5173/admin` | Redirects to `/login` cleanly (no flash of `"Admin access required"`) | Not run (manual browser) |
+| A-3 | Fan opens `/admin` | Sign in as fan and navigate to `http://localhost:5173/admin` | Shows explicit `Access denied (403)` panel with link back to Match Centre; admin APIs return `403` | API Passed (`403` live Atlas); UI Not run |
+| A-4 | Admin logs in | Provision distinct `ADMIN_EMAIL` + strong `ADMIN_PASSWORD`, run `seed:demo`, log in at `/login` | Redirects straight to `/admin` and loads real Atlas data; refresh keeps session | Not run (awaiting user `.env` `ADMIN_EMAIL`/`ADMIN_PASSWORD`) |
+| C-1 | Optimistic send + moderation | Send a normal message in Fan Chat | Appears immediately (`Checking moderation...`), switches to `Sent`, delivers to other clients in real time | API/WS Passed (`1178.7 ms` fanout); UI Not run |
+| C-2 | Local abuse reject + Retry | Send blocked text (e.g. `"free crypto"`); also test offline send | Blocked text marks bubble `Not sent` (`422`); network/`503` marks `Not sent` with `Retry` button | API Passed (`153.1 ms` `422`); UI Not run |
+| C-3 | Load older messages pagination | Send >30 messages, click **Load older messages** | Prepends older page via `?before=` cursor without jumping scroll position | API Passed (2-page Atlas cursor verified); UI Not run |
+| C-4 | Burst delivery without drops | Send 5 messages rapidly across two clients | All 5 appear in order with no missing or duplicated bubbles | Queue fixed (`events[]`); manual UI Not run |
+| C-5 | WebSocket reconnect catch-up | Toggle offline, send message from second tab, reconnect | Missing message is fetched automatically and merged deduplicated by `id` | Reconnect open Passed (`3.5 ms`); manual UI Not run |

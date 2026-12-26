@@ -1,24 +1,32 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AppShell } from '../components/layout/AppShell.jsx';
 import { ErrorBanner } from '../components/common/Feedback.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 
 export function LoginPage() {
-  const { login } = useAuth();
+  const { login, sessionExpired } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
+
+  const showExpiredNotice = sessionExpired || location.state?.reason === 'expired';
+  const fromPath = typeof location.state?.from === 'string' ? location.state.from : null;
 
   async function handleSubmit(e) {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
     try {
-      await login({ email, password });
-      navigate('/match/demo');
+      const loggedInUser = await login({ email: email.trim(), password });
+      if (loggedInUser.role === 'admin') {
+        navigate(fromPath === '/admin' ? '/admin' : fromPath || '/admin', { replace: true });
+      } else {
+        navigate(fromPath && fromPath !== '/admin' ? fromPath : '/match/demo', { replace: true });
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -33,6 +41,15 @@ export function LoginPage() {
         <p className="mt-1 text-xs text-muted">
           Submit over predictions and post in the moderated fan chat room.
         </p>
+
+        {showExpiredNotice ? (
+          <div
+            role="status"
+            className="mt-4 rounded-sm border border-boundary/50 bg-boundary/10 px-3 py-2 text-xs text-boundary"
+          >
+            Your session expired. Sign in again to continue.
+          </div>
+        ) : null}
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4 border-t border-rule pt-6">
           <div>

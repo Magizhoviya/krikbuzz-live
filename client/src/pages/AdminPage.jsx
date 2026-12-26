@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Play, RotateCw, Search, Square, StepForward, X } from 'lucide-react';
+import { Link, Navigate } from 'react-router-dom';
+import { Play, RotateCw, Search, ShieldAlert, Square, StepForward, X } from 'lucide-react';
 import { apiClient } from '../api/client.js';
 import { AppShell } from '../components/layout/AppShell.jsx';
 import { BallToken } from '../components/common/BallToken.jsx';
@@ -43,7 +44,7 @@ function ModerationBadge({ status }) {
 }
 
 export function AdminPage() {
-  const { user } = useAuth();
+  const { user, loading: authLoading, sessionExpired } = useAuth();
   const isAdmin = user?.role === 'admin';
   const [activeTab, setActiveTab] = useState('overview');
 
@@ -208,6 +209,26 @@ export function AdminPage() {
     }
   }
 
+  if (authLoading) {
+    return (
+      <AppShell>
+        <div className="mx-auto max-w-6xl px-4 py-12">
+          <p className="t-secondary text-muted">Checking admin session...</p>
+        </div>
+      </AppShell>
+    );
+  }
+
+  if (!user) {
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{ from: '/admin', reason: sessionExpired ? 'expired' : undefined }}
+      />
+    );
+  }
+
   return (
     <AppShell>
       <div className="mx-auto max-w-6xl px-4 py-6">
@@ -262,10 +283,28 @@ export function AdminPage() {
         </header>
 
         {!isAdmin ? (
-          <EmptyState
-            title="Admin access required"
-            description="Sign in with an admin account to access simulator controls and chat moderation."
-          />
+          <div
+            role="alert"
+            className="rounded border border-wicket/50 bg-wicket/10 px-5 py-6 text-ink"
+          >
+            <div className="flex items-start gap-3">
+              <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-wicket" aria-hidden="true" />
+              <div className="space-y-2">
+                <h2 className="t-card font-semibold text-wicket">Access denied (403)</h2>
+                <p className="t-secondary text-muted">
+                  Your account ({user.email}) has the <strong className="text-ink">fan</strong>{' '}
+                  role. Admin privileges are required to view simulator controls, user records, and
+                  moderation logs.
+                </p>
+                <Link
+                  to="/match/demo"
+                  className="t-control mt-2 inline-flex min-h-[44px] items-center rounded-sm bg-accent px-4 font-semibold text-canvas hover:opacity-90"
+                >
+                  Back to Match Centre
+                </Link>
+              </div>
+            </div>
+          </div>
         ) : (
           <div className="space-y-6">
             <div

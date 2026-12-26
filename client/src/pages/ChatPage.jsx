@@ -6,15 +6,19 @@ import { useMatchStream } from '../hooks/useMatchStream.js';
 import { useAuth } from '../context/AuthContext.jsx';
 
 export function ChatPage() {
-  const { applyModerationUpdate } = useAuth();
-  const [incoming, setIncoming] = useState(null);
-  const [hiddenEvent, setHiddenEvent] = useState(null);
+  const { token, applyModerationUpdate } = useAuth();
+  const [chatEvents, setChatEvents] = useState([]);
 
-  const onChatMessage = useCallback((msg) => setIncoming(msg), []);
-  const onChatMessageHidden = useCallback(
-    (event) => setHiddenEvent({ ...event, at: Date.now() }),
-    []
-  );
+  const onChatMessage = useCallback((message) => {
+    if (!message?.id) return;
+    setChatEvents((prev) => [...prev.slice(-199), { kind: 'message', payload: message }]);
+  }, []);
+
+  const onChatMessageHidden = useCallback((event) => {
+    if (!event?.messageId) return;
+    setChatEvents((prev) => [...prev.slice(-199), { kind: 'hidden', payload: event }]);
+  }, []);
+
   const onUserModerationUpdated = useCallback(
     (event) => {
       if (event?.userId && event?.moderation) {
@@ -24,11 +28,16 @@ export function ChatPage() {
     [applyModerationUpdate]
   );
 
-  const { scoreboard, connectionStatus } = useMatchStream('demo', {
+  const { scoreboard, connectionStatus, reconnectCount } = useMatchStream('demo', {
     onChatMessage,
     onChatMessageHidden,
     onUserModerationUpdated,
+    authToken: token,
   });
+
+  const handleEventsConsumed = useCallback(() => {
+    setChatEvents([]);
+  }, []);
 
   return (
     <AppShell>
@@ -42,7 +51,12 @@ export function ChatPage() {
               : 'One room per match · Max 5 messages per 10 seconds'}
           </p>
         </header>
-        <ChatPanel matchId="demo" incomingMessage={incoming} hiddenEvent={hiddenEvent} />
+        <ChatPanel
+          matchId="demo"
+          events={chatEvents}
+          onEventsConsumed={handleEventsConsumed}
+          reconnectCount={reconnectCount}
+        />
       </div>
     </AppShell>
   );

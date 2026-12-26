@@ -41,6 +41,7 @@ export const env = {
   geminiApiKey: process.env.GEMINI_API_KEY || '',
   geminiModel: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
   geminiTimeoutMs: toInt(process.env.GEMINI_TIMEOUT_MS, 8000),
+  moderationTimeoutMs: toInt(process.env.MODERATION_TIMEOUT_MS, 4000),
   commentaryMaxRpm: toInt(process.env.COMMENTARY_MAX_RPM, 12),
   commentaryQueueMax: toInt(process.env.COMMENTARY_QUEUE_MAX, 15),
   cricketApiKey: process.env.CRICKET_API_KEY || '',

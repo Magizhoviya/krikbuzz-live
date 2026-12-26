@@ -1,3 +1,4 @@
+import { env } from '../../config/env.js';
 import { generateGeminiJson, isGeminiConfigured } from '../../utils/gemini.js';
 
 const BLOCKED_TERMS = [
@@ -103,6 +104,7 @@ async function runGeminiClassification(text) {
     },
     temperature: 0,
     maxOutputTokens: 80,
+    timeoutMs: env.moderationTimeoutMs,
   });
 }
 
