@@ -90,3 +90,15 @@ Automated unit and API tests use mocks and cannot prove real microphones, speake
 - Start listening, press `Escape` to cancel, edit input, submit with `Enter`, press `Tab` to speaker button and press `Enter`/`Space`.
 - Verify VoiceOver / NVDA announces listening/checking/answer changes once, does NOT spam interim text, and does NOT double-announce error alerts.
 - Enable OS "Reduce Motion" and verify listening/checking pulse animations stop.
+
+
+## Manual Moderation & Mobile Admin Navigation Checks
+
+| ID | Scenario | Steps | Expected Result | Status |
+| --- | --- | --- | --- | --- |
+| M-1 | Fan cannot see mobile Admin tab | Resize to `390x844`, sign in as fan (`riya@krikbuzz.local`) | Bottom nav shows 6 tabs only (`Home`, `Match`, `Predict`, `Ranks`, `Chat`, `Ask`); no `Admin` tab | Not run |
+| M-2 | Admin sees mobile Admin tab | Resize to `390x844`, sign in as admin (`admin@krikbuzz.local`) | Bottom nav shows 7 tabs including `Admin` with zero overlap; tapping navigates to `/admin` | Not run |
+| M-3 | Hide message during live chat | Open two tabs (admin + fan); admin clicks `Hide` on fan message with reason and confirms | Message disappears immediately in both tabs; remains in DB and Admin user detail (`Hidden`) | Not run |
+| M-4 | Mute / Ban across refresh & match switch | Admin mutes fan for `1h` with reason; fan refreshes page and tries posting in chat | Fan sees restriction banner with reason + expiry time; server rejects POST with `403 USER_MUTED` | Not run |
+| M-5 | Fan reports message once | Fan clicks `Report`, submits reason; tries reporting same message again | First succeeds; second returns `409`; report appears under Admin -> `Reports` | Not run |
+| M-6 | Admin audit trail | Perform warn, mute, ban, unban on a test fan; open Admin -> `Audit log` | All actions appear permanently with admin name, target, duration, reason, and timestamp | Not run |

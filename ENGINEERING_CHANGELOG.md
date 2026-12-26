@@ -42,3 +42,27 @@ An independent read-only review pass audited accessibility, security, maintainab
 13. **(Low) Redundant `aria-pressed` with swapping labels:** Standardized constant accessible names (`Auto-read answers`, `Read answer aloud`, `Voice input`).
 14. **(Low) Standalone `W` token not expanded for speech:** Added case-sensitive `\bW\b` -> `wicket` in `formatTextForSpeech`.
 15. **(Low) `event.resultIndex` duplicate-finalization quirk:** Rebuilt final transcript from `i = 0` on each `onresult`.
+
+
+## Enhancement Slices 1–5 (Moderation, Mobile Admin Nav, Scorecard, Typography, Real Match Adapter)
+
+### Added
+- `server/src/scripts/verifyDb.js` — Read-only Atlas/MongoDB verification script with index listing and `34,560 balls/day` storage projection.
+- `server/src/modules/moderation/moderationAction.model.js` — Append-only moderation audit log.
+- `server/src/modules/moderation/chatReport.model.js` — Fan message reports with unique `{ messageId, reporterId }` index.
+- `server/src/modules/moderation/moderation.admin.service.js` — Warn, mute (`10m`/`1h`/`24h`/`7d`), ban, unban, soft-hide, report, resolve report, user search/filter/detail, audit listing.
+- `server/src/modules/matches/scorecard.service.js` — Backend-computed complete scorecard (overview, winner/margin, partnerships with legacy fallback, powerplay, recent overs, live state).
+- `server/src/modules/realMatches/cricketProvider.service.js` — Cached, stale-aware CricketData.org adapter with redacted errors and predictions disabled on real matches.
+- `server/tests/moderation.test.js` & `server/tests/scorecard.test.js` — Automated coverage including hand-worked 2-over cricket scorecard fixture.
+- Quality reports: `BASELINE_AUDIT.md`, `SECURITY_REVIEW.md`, `PERFORMANCE_REPORT.md`, `CODE_REVIEW_REPORT.md`, `TEST_EXECUTION_REPORT.md`, `FINAL_PROJECT_QUALITY_REPORT.md`.
+
+### Updated
+- `server/src/config/db.js` — Disconnect/reconnect listeners, `getDbHealth()`, bounded commit retry loop (`F-02`).
+- `server/src/modules/users/user.model.js` — Account-wide moderation fields and check-time `getEffectiveModeration()`.
+- `server/src/modules/chat/chat.model.js` & `chat.service.js` — Soft-hide filter, check-time DB restriction check before AND after AI moderation (`F-07`), ISO `mutedUntil` (`F-16`).
+- `server/src/modules/websocket/wsGateway.js` — Optional JWT auth for private `user_moderation_updated` routing (`F-01`), origin check, `MAX_TOTAL_CLIENTS`, `MAX_REPLAY_BALLS` (`F-08`).
+- `server/src/modules/admin/admin.routes.js` & `server/src/app.js` — All 10 moderation/report routes, `GET /api/health/db`, `/api/real-matches*`, Zod query validation (`F-04`), rate limiters (`F-05`, `F-06`).
+- `client/src/components/layout/AppShell.jsx` — Admin tab added to mobile bottom nav strictly for `user.role === 'admin'`.
+- `client/src/components/chat/ChatPanel.jsx` & `client/src/pages/AdminPage.jsx` — Inline moderation + confirmation forms, fan report action, Users/Reports/Audit tabs, WCAG AA button contrast (`F-11`), `44px` touch targets (`F-14`).
+- `client/src/components/match/ScorecardTable.jsx` & `client/src/pages/MatchCentrePage.jsx` — Complete scorecard sections, `Live` and `Statistics` tabs (8 total), fixed duplicate victory margin (`F-12`).
+- `client/src/index.css` — Central `rem` typography CSS variables matching target role sizes.

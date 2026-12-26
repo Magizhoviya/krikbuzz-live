@@ -77,13 +77,33 @@ export function AuthProvider({ children }) {
     [persistToken]
   );
 
+  const refreshUser = useCallback(async () => {
+    if (!token) return null;
+    try {
+      const { data } = await apiClient.get('/auth/me');
+      setUser(data.user);
+      return data.user;
+    } catch {
+      return null;
+    }
+  }, [token]);
+
+  const applyModerationUpdate = useCallback((userId, moderation) => {
+    setUser((prev) => {
+      if (!prev || prev.id !== userId) return prev;
+      return { ...prev, moderation };
+    });
+  }, []);
+
   const logout = useCallback(() => {
     persistToken(null);
     setUser(null);
   }, [persistToken]);
 
   return (
-    <AuthContext.Provider value={{ token, user, loading, login, signup, logout }}>
+    <AuthContext.Provider
+      value={{ token, user, loading, login, signup, logout, refreshUser, applyModerationUpdate }}
+    >
       {children}
     </AuthContext.Provider>
   );

@@ -8,6 +8,7 @@
     "dev": "node --watch src/server.js",
     "worker": "node src/modules/simulator/worker.js",
     "seed": "node src/scripts/seed.js",
+    "verify:db": "node src/scripts/verifyDb.js",
     "loadtest:ws": "node src/scripts/loadTestWs.js",
     "test": "node --test --test-concurrency=1 tests/*.test.js",
     "lint": "eslint .",

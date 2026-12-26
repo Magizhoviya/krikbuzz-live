@@ -17,7 +17,12 @@ export function validate(schema, source = 'body') {
         )
       );
     }
-    req[source] = parsed.data;
+    if (source === 'query') {
+      // Express 5 defines req.query as a read-only getter; store validated query separately.
+      req.validatedQuery = parsed.data;
+    } else {
+      req[source] = parsed.data;
+    }
     return next();
   };
 }

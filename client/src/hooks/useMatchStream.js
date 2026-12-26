@@ -15,8 +15,12 @@ function mergeBallsDescending(existing, incoming, cap = 200) {
     .slice(0, cap);
 }
 
-export function useMatchStream(matchId = 'demo', { onChatMessage, onPredictionResults } = {}) {
+export function useMatchStream(
+  matchId = 'demo',
+  { onChatMessage, onChatMessageHidden, onUserModerationUpdated, onPredictionResults } = {}
+) {
   const [scoreboard, setScoreboard] = useState(null);
+  const [scorecard, setScorecard] = useState(null);
   const [innings, setInnings] = useState([]);
   const [balls, setBalls] = useState([]);
   const [connectionStatus, setConnectionStatus] = useState('connecting');
@@ -25,14 +29,25 @@ export function useMatchStream(matchId = 'demo', { onChatMessage, onPredictionRe
   const [lastEvent, setLastEvent] = useState(null);
   const [announcement, setAnnouncement] = useState('');
 
-  const callbacksRef = useRef({ onChatMessage, onPredictionResults });
-  callbacksRef.current = { onChatMessage, onPredictionResults };
+  const callbacksRef = useRef({
+    onChatMessage,
+    onChatMessageHidden,
+    onUserModerationUpdated,
+    onPredictionResults,
+  });
+  callbacksRef.current = {
+    onChatMessage,
+    onChatMessageHidden,
+    onUserModerationUpdated,
+    onPredictionResults,
+  };
 
   const socketRef = useRef(null);
 
   const refreshScorecard = useCallback(async () => {
     try {
       const { data } = await apiClient.get(`/matches/${encodeURIComponent(matchId)}/scorecard`);
+      setScorecard(data);
       if (data?.innings) {
         setInnings(data.innings);
       }
@@ -54,6 +69,7 @@ export function useMatchStream(matchId = 'demo', { onChatMessage, onPredictionRe
       ]);
       const match = matchData.match;
       setScoreboard(match);
+      setScorecard(scorecardData);
       setInnings(scorecardData.innings || []);
 
       const storedSeq = getStoredLastSeq(matchId);
@@ -138,6 +154,12 @@ export function useMatchStream(matchId = 'demo', { onChatMessage, onPredictionRe
           onChatMessage: (message) => {
             callbacksRef.current.onChatMessage?.(message);
           },
+          onChatMessageHidden: (event) => {
+            callbacksRef.current.onChatMessageHidden?.(event);
+          },
+          onUserModerationUpdated: (event) => {
+            callbacksRef.current.onUserModerationUpdated?.(event);
+          },
           onPredictionResults: (results) => {
             callbacksRef.current.onPredictionResults?.(results);
           },
@@ -167,6 +189,7 @@ export function useMatchStream(matchId = 'demo', { onChatMessage, onPredictionRe
 
   return {
     scoreboard,
+    scorecard,
     innings,
     balls,
     connectionStatus,

@@ -1,7 +1,9 @@
 import { ApiError } from '../../middleware/errorHandler.js';
 import { Match } from './match.model.js';
+import { Ball } from '../balls/ball.model.js';
 import { getCycleInnings } from '../innings/innings.service.js';
 import { formatScoreboard } from '../scoreboard/scoreboard.service.js';
+import { buildCompleteScorecard } from './scorecard.service.js';
 
 export async function listMatches() {
   const matches = await Match.find().sort({ matchId: 1 }).lean();
@@ -27,25 +29,21 @@ export async function getMatchDetail(matchId) {
 
 export async function getMatchScorecard(matchId) {
   const match = await getMatchOrThrow(matchId);
-  const innings = await getCycleInnings(matchId, match.cycle);
-  return {
-    matchId: match.matchId,
-    cycle: match.cycle,
+  const [innings, cycleBalls] = await Promise.all([
+    getCycleInnings(matchId, match.cycle),
+    Ball.find({ matchId, cycle: match.cycle }).sort({ innings: 1, seq: 1 }).lean(),
+  ]);
+
+  const ballsByInnings = {};
+  for (const ball of cycleBalls) {
+    if (!ballsByInnings[ball.innings]) ballsByInnings[ball.innings] = [];
+    ballsByInnings[ball.innings].push(ball);
+  }
+
+  return buildCompleteScorecard({
+    match,
     scoreboard: formatScoreboard(match),
-    innings: innings.map((inn) => ({
-      number: inn.number,
-      battingTeam: inn.battingTeam,
-      bowlingTeam: inn.bowlingTeam,
-      runs: inn.runs,
-      wickets: inn.wickets,
-      legalBalls: inn.legalBalls,
-      target: inn.target,
-      status: inn.status,
-      battingStats: inn.battingStats,
-      bowlingStats: inn.bowlingStats,
-      extras: inn.extras,
-      fallOfWickets: inn.fallOfWickets,
-      overSummaries: inn.overSummaries,
-    })),
-  };
+    innings,
+    ballsByInnings,
+  });
 }

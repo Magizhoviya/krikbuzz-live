@@ -43,6 +43,9 @@ export const env = {
   geminiTimeoutMs: toInt(process.env.GEMINI_TIMEOUT_MS, 5000),
   commentaryMaxRpm: toInt(process.env.COMMENTARY_MAX_RPM, 12),
   commentaryQueueMax: toInt(process.env.COMMENTARY_QUEUE_MAX, 15),
+  cricketApiKey: process.env.CRICKET_API_KEY || '',
+  cricketApiBaseUrl: process.env.CRICKET_API_BASE_URL || 'https://api.cricapi.com/v1',
+  cricketApiCacheMs: toInt(process.env.CRICKET_API_CACHE_MS, 300000),
 };
 
 export function assertServerEnv() {

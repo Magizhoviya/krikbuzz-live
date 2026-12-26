@@ -3,12 +3,27 @@ import { logger } from '../utils/logger.js';
 
 export async function connectDb(uri) {
   mongoose.set('strictQuery', true);
+  mongoose.connection.on('disconnected', () => logger.warn('MongoDB disconnected'));
+  mongoose.connection.on('reconnected', () => logger.info('MongoDB reconnected'));
+  mongoose.connection.on('error', (err) =>
+    logger.error('MongoDB connection error', { err: err.message })
+  );
   await mongoose.connect(uri, {
     maxPoolSize: 20,
     serverSelectionTimeoutMS: 10000,
   });
   logger.info('Connected to MongoDB');
   return mongoose.connection;
+}
+
+export function getDbHealth() {
+  const states = ['disconnected', 'connected', 'connecting', 'disconnecting'];
+  const state = states[mongoose.connection.readyState] || 'unknown';
+  return {
+    connected: mongoose.connection.readyState === 1,
+    state,
+    database: mongoose.connection.db?.databaseName || null,
+  };
 }
 
 export async function disconnectDb() {
@@ -47,17 +62,27 @@ export async function withTransaction(work, { maxAttempts = 4 } = {}) {
       });
       const result = await work(session);
 
-      while (true) {
+      let committed = false;
+      let lastCommitErr = null;
+      for (let commitAttempt = 1; commitAttempt <= maxAttempts; commitAttempt += 1) {
         try {
           await session.commitTransaction();
-          return result;
+          committed = true;
+          break;
         } catch (commitErr) {
-          if (isUnknownCommitError(commitErr) && attempt < maxAttempts) {
+          lastCommitErr = commitErr;
+          if (isUnknownCommitError(commitErr) && commitAttempt < maxAttempts) {
+            const delayMs = 20 * commitAttempt + Math.floor(Math.random() * 25);
+            await new Promise((resolve) => setTimeout(resolve, delayMs));
             continue;
           }
           throw commitErr;
         }
       }
+      if (!committed && lastCommitErr) {
+        throw lastCommitErr;
+      }
+      return result;
     } catch (err) {
       if (session.inTransaction()) {
         try {

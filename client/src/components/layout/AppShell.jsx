@@ -31,6 +31,10 @@ const MOBILE_LINKS = [
 
 export function AppShell({ children, hideFooterOnMobile = false }) {
   const { user, logout } = useAuth();
+  const isAdmin = user?.role === 'admin';
+  const mobileLinks = isAdmin
+    ? [...MOBILE_LINKS, { to: '/admin', label: 'Admin', icon: Shield }]
+    : MOBILE_LINKS;
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-ink">
@@ -130,9 +134,11 @@ export function AppShell({ children, hideFooterOnMobile = false }) {
 
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-rule bg-secondary md:hidden"
+        className={`fixed inset-x-0 bottom-0 z-30 grid border-t border-rule bg-secondary md:hidden ${
+          isAdmin ? 'grid-cols-7' : 'grid-cols-6'
+        }`}
       >
-        {MOBILE_LINKS.map((item) => {
+        {mobileLinks.map((item) => {
           const Icon = item.icon;
           return (
             <NavLink
@@ -140,13 +146,13 @@ export function AppShell({ children, hideFooterOnMobile = false }) {
               to={item.to}
               end={item.end}
               className={({ isActive }) =>
-                `flex flex-col items-center gap-0.5 py-2 text-[10px] font-medium ${
-                  isActive ? 'text-accent' : 'text-muted'
+                `flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 py-1.5 text-[11px] font-medium leading-tight ${
+                  isActive ? 'text-accent' : 'text-muted hover:text-ink'
                 }`
               }
             >
-              <Icon className="h-4 w-4" aria-hidden="true" />
-              <span>{item.label}</span>
+              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="truncate">{item.label}</span>
             </NavLink>
           );
         })}

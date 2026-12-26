@@ -54,7 +54,7 @@ export function ScoreHeader({ scoreboard, lastEvent }) {
                 initial={{ opacity: 0.7, y: -3 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.22 }}
-                className={`font-score text-5xl font-bold leading-none md:text-6xl ${
+                className={`t-score font-score font-bold leading-none md:text-5xl ${
                   isWicketPulse ? 'text-wicket' : isBoundaryPulse ? 'text-boundary' : 'text-ink'
                 }`}
               >

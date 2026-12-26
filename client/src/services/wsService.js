@@ -21,15 +21,23 @@ function writeStoredSeq(matchId, seq) {
 }
 
 function buildWsUrl(matchId, since) {
+  let token = null;
+  try {
+    token = window.localStorage.getItem('krikbuzz:token');
+  } catch {
+    token = null;
+  }
   const configured = import.meta.env.VITE_WS_URL;
   if (configured) {
     const url = new URL(configured);
     url.searchParams.set('matchId', matchId);
     url.searchParams.set('since', String(since));
+    if (token) url.searchParams.set('token', token);
     return url.toString();
   }
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  return `${protocol}//${window.location.host}/ws?matchId=${encodeURIComponent(matchId)}&since=${encodeURIComponent(since)}`;
+  const tokenParam = token ? `&token=${encodeURIComponent(token)}` : '';
+  return `${protocol}//${window.location.host}/ws?matchId=${encodeURIComponent(matchId)}&since=${encodeURIComponent(since)}${tokenParam}`;
 }
 
 /**
@@ -150,6 +158,16 @@ export function createMatchSocket({ matchId, initialSeq = 0, handlers = {} }) {
 
     if (event.type === 'chat_message') {
       handlers.onChatMessage?.(event.message);
+      return;
+    }
+
+    if (event.type === 'chat_message_hidden') {
+      handlers.onChatMessageHidden?.(event);
+      return;
+    }
+
+    if (event.type === 'user_moderation_updated') {
+      handlers.onUserModerationUpdated?.(event);
       return;
     }
 

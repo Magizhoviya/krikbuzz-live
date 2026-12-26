@@ -13,6 +13,10 @@ const chatMessageSchema = new mongoose.Schema(
       default: 'approved',
     },
     moderationSource: { type: String, enum: ['local', 'gemini'], default: 'gemini' },
+    hidden: { type: Boolean, default: false },
+    hiddenAt: { type: Date, default: null },
+    hiddenBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    hiddenReason: { type: String, default: null, maxlength: 300 },
   },
   {
     timestamps: { createdAt: true, updatedAt: false },
@@ -20,7 +24,8 @@ const chatMessageSchema = new mongoose.Schema(
   }
 );
 
-chatMessageSchema.index({ matchId: 1, createdAt: -1 });
+chatMessageSchema.index({ matchId: 1, hidden: 1, createdAt: -1 });
+chatMessageSchema.index({ userId: 1, createdAt: -1 });
 
 chatMessageSchema.methods.toSafeObject = function toSafeObject() {
   return {
@@ -31,6 +36,9 @@ chatMessageSchema.methods.toSafeObject = function toSafeObject() {
     matchId: this.matchId,
     text: this.text,
     moderationStatus: this.moderationStatus,
+    hidden: Boolean(this.hidden),
+    hiddenAt: this.hiddenAt || null,
+    hiddenReason: this.hiddenReason || null,
     createdAt: this.createdAt,
   };
 };
