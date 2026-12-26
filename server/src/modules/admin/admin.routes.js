@@ -20,9 +20,12 @@ const predictionsToggleSchema = z.object({
 const matchIdQuerySchema = z.object({
   matchId: z.string().trim().min(1).max(64).optional(),
 });
-const matchIdBodySchema = z.object({
-  matchId: z.string().trim().min(1).max(64).optional(),
-});
+const matchIdBodySchema = z
+  .object({
+    matchId: z.string().trim().min(1).max(64).optional(),
+  })
+  .optional()
+  .default({});
 const adminUsersQuerySchema = z.object({
   search: z.string().trim().max(80).optional(),
   status: z.enum(['all', 'active', 'muted', 'banned']).optional(),
@@ -126,24 +129,20 @@ export function createAdminRouter({ getEventBus, getWsGateway, getCommentaryStat
     }
   });
 
-  router.post(
-    '/predictions/status',
-    validate(predictionsToggleSchema),
-    async (req, res, next) => {
-      try {
-        const matchId = req.body?.matchId || env.demoMatchId;
-        const result = await setPredictionsOpen({
-          matchId,
-          open: req.body.open,
-          reason: req.body.reason,
-          eventBus: getEventBus(),
-        });
-        return res.json(result);
-      } catch (err) {
-        return next(err);
-      }
+  router.post('/predictions/status', validate(predictionsToggleSchema), async (req, res, next) => {
+    try {
+      const matchId = req.body?.matchId || env.demoMatchId;
+      const result = await setPredictionsOpen({
+        matchId,
+        open: req.body.open,
+        reason: req.body.reason,
+        eventBus: getEventBus(),
+      });
+      return res.json(result);
+    } catch (err) {
+      return next(err);
     }
-  );
+  });
 
   // User moderation & directory
   router.get('/users', validate(adminUsersQuerySchema, 'query'), async (req, res, next) => {

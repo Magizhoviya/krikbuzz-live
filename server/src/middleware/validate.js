@@ -2,7 +2,8 @@ import { ApiError } from './errorHandler.js';
 
 export function validate(schema, source = 'body') {
   return (req, _res, next) => {
-    const parsed = schema.safeParse(req[source]);
+    const raw = source === 'body' ? (req.body ?? {}) : req[source];
+    const parsed = schema.safeParse(raw);
     if (!parsed.success) {
       const details = parsed.error.issues.map((issue) => ({
         path: issue.path.join('.'),

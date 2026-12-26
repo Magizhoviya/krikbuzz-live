@@ -149,7 +149,7 @@ export function AdminPage() {
     setError(null);
     setNotice(null);
     try {
-      const { data } = await apiClient.post(path);
+      const { data } = await apiClient.post(path, { matchId: 'demo' });
       setNotice(data.accepted ? `${label} command sent.` : data.reason || `${label} unavailable.`);
       window.setTimeout(() => void loadOverview().catch(() => {}), 400);
     } catch (err) {
