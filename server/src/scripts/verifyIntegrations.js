@@ -13,6 +13,9 @@ import { ModerationAction } from '../modules/moderation/moderationAction.model.j
 import { ChatReport } from '../modules/moderation/chatReport.model.js';
 import { Innings } from '../modules/innings/innings.model.js';
 import { SimulatorLease } from '../modules/simulator/lease.model.js';
+import { BattingScorecard } from '../modules/scorecards/battingScorecard.model.js';
+import { BowlingScorecard } from '../modules/scorecards/bowlingScorecard.model.js';
+import { Notification } from '../modules/notifications/notification.model.js';
 
 function isPlaceholder(val) {
   if (!val || !String(val).trim()) return true;
@@ -31,11 +34,14 @@ async function testMongo() {
       Match,
       Innings,
       Ball,
+      BattingScorecard,
+      BowlingScorecard,
       Prediction,
       ChatMessage,
       SimulatorLease,
       ModerationAction,
       ChatReport,
+      Notification,
     ];
     await Promise.all(models.map((m) => m.init()));
     const matchCount = await Match.countDocuments();
