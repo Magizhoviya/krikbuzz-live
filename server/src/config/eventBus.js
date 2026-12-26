@@ -62,7 +62,14 @@ export function createIpcEventBus({ isWorker = false } = {}) {
  * Redis Pub/Sub adapter for horizontally scaled multi-instance deployments.
  */
 export async function createRedisEventBus({ redisUrl }) {
-  const pubClient = createClient({ url: redisUrl });
+  const pubClient = createClient({
+    url: redisUrl,
+    socket: {
+      connectTimeout: 5000,
+      reconnectStrategy: (retries) =>
+        retries > 5 ? new Error('Redis reconnect limit reached') : Math.min(retries * 200, 2000),
+    },
+  });
   const subClient = pubClient.duplicate();
   const emitter = new EventEmitter();
   emitter.setMaxListeners(100);

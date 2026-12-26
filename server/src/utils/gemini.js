@@ -27,7 +27,7 @@ export async function generateGeminiContent({
   fetchFn = globalThis.fetch,
 }) {
   const apiKey = (process.env.GEMINI_API_KEY || env.geminiApiKey || '').trim();
-  const model = (process.env.GEMINI_MODEL || env.geminiModel || 'gemini-2.5-flash').trim();
+  const model = (process.env.GEMINI_MODEL || env.geminiModel || 'gemini-3.5-flash-lite').trim();
 
   if (!apiKey) {
     throw new GeminiUnavailableError('Gemini API key is not configured.');
@@ -36,7 +36,7 @@ export async function generateGeminiContent({
     throw new GeminiUnavailableError('HTTP fetch client is unavailable.');
   }
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
   const body = {
     contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
@@ -59,7 +59,10 @@ export async function generateGeminiContent({
   try {
     const response = await fetchFn(endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey,
+      },
       body: JSON.stringify(body),
       signal: controller.signal,
     });
