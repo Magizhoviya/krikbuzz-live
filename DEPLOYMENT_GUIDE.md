@@ -2,12 +2,26 @@
 
 No passwords, tokens, API keys, or connection strings are included in this guide.
 
-## 1. Current Deployment Status (Honest Check)
-- **Code & deployment configs prepared:** **YES** (`render.yaml`, `client/vercel.json`, `.env.example`, `0.0.0.0` binding, `trust proxy`, production CORS, `VITE_API_URL` + automatic `wss://` derivation, graceful shutdown).
-- **GitHub remote configured:** **NO** (`git remote -v` is currently empty — you must create a GitHub repository and push `main` first).
-- **Render backend deployed:** **NOT YET** (requires your GitHub repo + Render login/authorization).
-- **Vercel frontend deployed:** **NOT YET** (requires your GitHub repo + Vercel login/authorization).
-- **MongoDB Atlas:** **CONNECTED & VERIFIED locally** (`krikbuzz` with 12 collections + `krikbuzz_admin` with `admins` collection).
+## 1. Current Deployment Status (Verified Live)
+- **Public Frontend (Vercel):** **https://krikbuzz-live-dun-five.vercel.app** (`READY`, `VITE_API_URL` configured, verified bundle `index-CzqDiDvB.js` targets Render with zero `localhost:5000` references)
+- **Public Backend (Render):** **https://krikbuzz-live-api-kiye.onrender.com** (`GET /api/health` -> `200`, `GET /api/health/db` -> `200 connected: true`)
+- **Public WebSocket:** `wss://krikbuzz-live-api-kiye.onrender.com/ws` (verified with Vercel `Origin`, `connected` + ascending replay `1641..1654`, 0 gaps)
+- **CORS:** Verified `OPTIONS /api/auth/login` (`204`) and `GET /api/health/db` (`200`) return `access-control-allow-origin: https://krikbuzz-live-dun-five.vercel.app` and `access-control-allow-credentials: true`
+- **GitHub Repository (private):** https://github.com/Magizhoviya/krikbuzz-live (`main`)
+- **MongoDB Atlas:** Connected & live on Render (`krikbuzz` + `krikbuzz_admin`)
+
+### Verified Live Public Checks
+| Check | Status | Evidence |
+| --- | --- | --- |
+| Vercel routes (`/`, `/match/demo`, `/admin/login`) | **PASS** | All returned `200` |
+| Vercel production JS bundle | **PASS** | `hasRender: true`, `hasLocal5000: false` |
+| Render `/api/health` | **PASS** | `200 { "status": "ok" }` |
+| Render `/api/health/db` | **PASS** | `200 { "status": "ok", "db": { "connected": true, "database": "krikbuzz" } }` |
+| Render CORS preflight & GET for Vercel `Origin` | **PASS** | `204` / `200` with exact `access-control-allow-origin` |
+| Render `wss://.../ws` with Vercel `Origin` | **PASS** | `connected` (`highWaterMark: 1643` -> `1654`, replay `1641..1654` ascending) |
+| Render `/api/matches`, `/scorecard`, `/chat`, `/ask` | **PASS** | All returned `200` with live Atlas data |
+| Render `/api/admin/auth/login` (`krikbuzz_admin`) | **PASS** | Wrong creds returned `401 INVALID_CREDENTIALS` |
+| Full browser manual checks (signup, admin login, 2-user chat, predictions, mobile `390x844`) | **Not run** | Verify interactively in your browser using Section 9 below |
 
 ## 2. Architecture
 ```text
