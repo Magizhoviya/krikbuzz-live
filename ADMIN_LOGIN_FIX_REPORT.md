@@ -42,18 +42,20 @@ No passwords, tokens, or connection strings are included in this report.
 | Manual moderation (warn/mute/ban/unban/hide/report/audit/self-protect) | `server/tests/moderation.test.js` | **PASS** | `3/3` passed |
 | Client build & lint | Local | **PASS** | Zero ESLint errors, `vite build` succeeded |
 
-## 4. Remaining Action Needed From You (No Passwords in Chat)
-Because `admin@krikbuzz.local` was already signed up as a `fan` account (and I will not silently promote an existing fan), complete these two steps to provision your real admin account:
+## 4. Separate Admin Database (`krikbuzz_admin`) Implemented & Verified
+Per user request, admin authentication now uses a dedicated MongoDB Atlas database **`krikbuzz_admin`** (collection `admins`, unique `{ email: 1 }` index) reusing the existing Atlas connection pool via `mongoose.connection.useDb('krikbuzz_admin', { useCache: true })`:
 
-1. In gitignored `krikbuzz-live/.env`, set a **separate** admin email and a strong password (8+ chars):
-   ```env
-   ADMIN_EMAIL=ops-admin@krikbuzz.local
-   ADMIN_PASSWORD=<your-strong-password>
-   ```
-2. Run:
-   ```powershell
-   npm --prefix krikbuzz-live/server run seed:demo
-   ```
-3. Sign in at `http://localhost:5173/login` with that email and password — you will be redirected straight to `http://localhost:5173/admin`.
+- `server/src/modules/admin/admin.model.js` — `Admin` schema bound to `krikbuzz_admin.admins` (`role: 'admin'`, immutable).
+- `server/src/modules/admin/adminAuth.service.js` — `loginAdmin()` signs `{ sub, role: 'admin', scope: 'admin_db' }`.
+- `server/src/modules/admin/admin.routes.js` — rate-limited `POST /api/admin/auth/login` mounted before `requireAuth`.
+- `server/src/middleware/auth.js` & `auth.controller.js` — resolve `scope: 'admin_db'` tokens strictly against `krikbuzz_admin.admins`.
+- `server/src/modules/chat/chat.service.js` — allows `admin_db` admins to post moderated chat messages with the `Admin` badge without looking up `krikbuzz.users`.
+- `server/src/scripts/initAdminDb.js` (`npm --prefix server run init:admin-db`) — created `krikbuzz_admin.admins` and provisioned `ADMIN_EMAIL` from `.env` without modifying `krikbuzz.users`.
+- `client/src/pages/AdminLoginPage.jsx` (`/admin/login`) — dedicated admin login screen linked from `/login` and the `403` denied view.
 
-*(Alternatively, if you prefer to keep `admin@krikbuzz.local` as your admin email, explicitly confirm deleting or promoting that account and I can wait for your instruction.)*
+**Live Atlas verification (`krikbuzz_admin`):**
+- `POST /api/admin/auth/login`: `200` (`258.1 ms`, `role: "admin"`, `authScope: "admin_db"`).
+- `GET /api/auth/me`: `200` (`role: "admin"`).
+- `GET /api/admin/overview`: `200` (`278.9 ms`, `totalBallsAllCycles: 503`, `simulatorRunning: true`, `users: 2`, `chatMessages: 4`).
+- `GET /api/admin/users`: `200` — both accounts in `krikbuzz.users` (`admin@krikbuzz.local`, `magizhoviya@gmail.com`) remained untouched with `role: "fan"`.
+- Automated test added in `server/tests/auth.test.js` covering separate admin DB isolation.

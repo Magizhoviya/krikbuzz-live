@@ -9,6 +9,7 @@
     "worker": "node src/modules/simulator/worker.js",
     "seed": "node src/scripts/seed.js",
     "init:db": "node src/scripts/initializeDb.js",
+    "init:admin-db": "node src/scripts/initAdminDb.js",
     "seed:demo": "node src/scripts/seedDemoData.js",
     "verify:db": "node src/scripts/verifyDb.js",
     "verify:integrations": "node src/scripts/verifyIntegrations.js",

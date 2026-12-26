@@ -2,8 +2,15 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth, requireRole } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
+import { createSlidingWindowLimiter } from '../../middleware/rateLimit.js';
 import { env } from '../../config/env.js';
 import { getAdminOverview, sendSimulatorCommand } from './admin.service.js';
+import { loginAdmin } from './adminAuth.service.js';
+
+const adminLoginSchema = z.object({
+  email: z.string().trim().email('Enter a valid admin email.'),
+  password: z.string().min(1, 'Password is required.'),
+});
 
 const matchIdQuerySchema = z.object({
   matchId: z.string().trim().min(1).max(64).optional(),
@@ -41,6 +48,28 @@ import {
 
 export function createAdminRouter({ getEventBus, getWsGateway, getCommentaryStatus }) {
   const router = Router();
+  const adminLoginLimiter = createSlidingWindowLimiter({
+    maxRequests: 10,
+    windowMs: 60000,
+    keyFn: (req) => `admin-login:${req.ip}`,
+    message: 'Too many admin sign-in attempts. Wait a minute and try again.',
+  });
+
+  // Public admin sign-in backed strictly by the separate krikbuzz_admin database.
+  router.post(
+    '/auth/login',
+    adminLoginLimiter,
+    validate(adminLoginSchema),
+    async (req, res, next) => {
+      try {
+        const result = await loginAdmin(req.body);
+        return res.status(200).json(result);
+      } catch (err) {
+        return next(err);
+      }
+    }
+  );
+
   router.use(requireAuth, requireRole('admin'));
 
   router.get('/overview', validate(matchIdQuerySchema, 'query'), async (req, res, next) => {

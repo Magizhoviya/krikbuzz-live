@@ -2,6 +2,7 @@ import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
 import { ApiError } from './errorHandler.js';
 import { User } from '../modules/users/user.model.js';
+import { getAdminModel } from '../modules/admin/admin.model.js';
 
 function extractToken(req) {
   const header = req.headers.authorization;
@@ -19,6 +20,16 @@ async function resolveUser(token) {
       throw new ApiError(401, 'TOKEN_EXPIRED', 'Session expired. Please sign in again.');
     }
     throw new ApiError(401, 'INVALID_TOKEN', 'Invalid authentication token.');
+  }
+
+  if (payload.scope === 'admin_db' && payload.role === 'admin') {
+    const Admin = getAdminModel();
+    const admin = await Admin.findById(payload.sub);
+    if (!admin) {
+      throw new ApiError(401, 'UNAUTHORIZED', 'Admin account no longer exists.');
+    }
+    admin.authScope = 'admin_db';
+    return admin;
   }
 
   const user = await User.findById(payload.sub);

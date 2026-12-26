@@ -296,12 +296,20 @@ export function AdminPage() {
                   role. Admin privileges are required to view simulator controls, user records, and
                   moderation logs.
                 </p>
-                <Link
-                  to="/match/demo"
-                  className="t-control mt-2 inline-flex min-h-[44px] items-center rounded-sm bg-accent px-4 font-semibold text-canvas hover:opacity-90"
-                >
-                  Back to Match Centre
-                </Link>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Link
+                    to="/admin/login"
+                    className="t-control inline-flex min-h-[44px] items-center rounded-sm bg-accent px-4 font-semibold text-canvas hover:opacity-90"
+                  >
+                    Admin sign in
+                  </Link>
+                  <Link
+                    to="/match/demo"
+                    className="t-control inline-flex min-h-[44px] items-center rounded-sm border border-rule bg-secondary px-4 font-medium text-ink hover:border-accent/60"
+                  >
+                    Back to Match Centre
+                  </Link>
+                </div>
               </div>
             </div>
           </div>

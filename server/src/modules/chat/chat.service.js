@@ -4,6 +4,7 @@ import { logger } from '../../utils/logger.js';
 import { getMatchOrThrow } from '../matches/match.service.js';
 import { moderateMessage } from '../moderation/moderation.service.js';
 import { getEffectiveModeration, User } from '../users/user.model.js';
+import { getAdminModel } from '../admin/admin.model.js';
 import { ChatMessage } from './chat.model.js';
 
 function toSafeChatObject(doc) {
@@ -80,35 +81,46 @@ function assertCanChat(userDoc) {
 }
 
 export async function postChatMessage({ user, matchId, text, eventBus }) {
+  const isSeparateAdmin = user.authScope === 'admin_db';
   // Run match existence check and fresh restriction lookup in parallel.
   const [, freshUser] = await Promise.all([
     getMatchOrThrow(matchId),
-    User.findById(user._id).select('name role moderationStatus mutedUntil moderationReason').lean(),
+    isSeparateAdmin
+      ? getAdminModel().findById(user._id).select('name role').lean()
+      : User.findById(user._id)
+          .select('name role moderationStatus mutedUntil moderationReason')
+          .lean(),
   ]);
   if (!freshUser) {
     throw new ApiError(401, 'UNAUTHORIZED', 'Account no longer exists.');
   }
-  assertCanChat(freshUser);
+  if (!isSeparateAdmin) {
+    assertCanChat(freshUser);
+  }
 
   const verdict = await moderateMessage(text);
   if (verdict.status === 'unavailable') {
     throw new ApiError(503, 'MODERATION_UNAVAILABLE', verdict.reason);
   }
   if (!verdict.allowed) {
-    User.updateOne({ _id: freshUser._id }, { $inc: { blockedMessagesCount: 1 } }).catch((err) =>
-      logger.warn('Failed to increment blockedMessagesCount', { err: err.message })
-    );
+    if (!isSeparateAdmin) {
+      User.updateOne({ _id: freshUser._id }, { $inc: { blockedMessagesCount: 1 } }).catch((err) =>
+        logger.warn('Failed to increment blockedMessagesCount', { err: err.message })
+      );
+    }
     throw new ApiError(422, 'MODERATION_REJECTED', verdict.reason);
   }
 
   // Re-check restriction after AI moderation so a mute/ban issued mid-flight still blocks.
-  const latestUser = await User.findById(freshUser._id)
-    .select('moderationStatus mutedUntil moderationReason')
-    .lean();
-  if (!latestUser) {
-    throw new ApiError(401, 'UNAUTHORIZED', 'Account no longer exists.');
+  if (!isSeparateAdmin) {
+    const latestUser = await User.findById(freshUser._id)
+      .select('moderationStatus mutedUntil moderationReason')
+      .lean();
+    if (!latestUser) {
+      throw new ApiError(401, 'UNAUTHORIZED', 'Account no longer exists.');
+    }
+    assertCanChat(latestUser);
   }
-  assertCanChat(latestUser);
 
   const created = await ChatMessage.create({
     userId: freshUser._id,
@@ -132,9 +144,11 @@ export async function postChatMessage({ user, matchId, text, eventBus }) {
     });
   }
 
-  User.updateOne({ _id: freshUser._id }, { $set: { lastActiveAt: new Date() } }).catch((err) =>
-    logger.warn('Failed to update user lastActiveAt', { err: err.message })
-  );
+  if (!isSeparateAdmin) {
+    User.updateOne({ _id: freshUser._id }, { $set: { lastActiveAt: new Date() } }).catch((err) =>
+      logger.warn('Failed to update user lastActiveAt', { err: err.message })
+    );
+  }
 
   return payload;
 }

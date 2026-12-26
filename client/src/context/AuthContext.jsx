@@ -87,6 +87,17 @@ export function AuthProvider({ children }) {
     [persistToken]
   );
 
+  const loginAdmin = useCallback(
+    async ({ email, password }) => {
+      const { data } = await apiClient.post('/admin/auth/login', { email, password });
+      setSessionExpired(false);
+      persistToken(data.token);
+      setUser(data.user);
+      return data.user;
+    },
+    [persistToken]
+  );
+
   const signup = useCallback(
     async ({ name, email, password }) => {
       const { data } = await apiClient.post('/auth/signup', { name, email, password });
@@ -130,6 +141,7 @@ export function AuthProvider({ children }) {
         loading,
         sessionExpired,
         login,
+        loginAdmin,
         signup,
         logout,
         refreshUser,

@@ -9,6 +9,7 @@ import { LoginPage } from './pages/LoginPage.jsx';
 import { SignupPage } from './pages/SignupPage.jsx';
 import { ProfilePage } from './pages/ProfilePage.jsx';
 import { AdminPage } from './pages/AdminPage.jsx';
+import { AdminLoginPage } from './pages/AdminLoginPage.jsx';
 
 export function App() {
   return (
@@ -22,6 +23,7 @@ export function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<SignupPage />} />
       <Route path="/profile" element={<ProfilePage />} />
+      <Route path="/admin/login" element={<AdminLoginPage />} />
       <Route path="/admin" element={<AdminPage />} />
       <Route path="*" element={<HomePage />} />
     </Routes>

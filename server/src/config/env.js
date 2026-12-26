@@ -30,6 +30,7 @@ export const env = {
   adminName: process.env.ADMIN_NAME || 'Match Admin',
   adminEmail: process.env.ADMIN_EMAIL || '',
   adminPassword: process.env.ADMIN_PASSWORD || '',
+  adminDbName: process.env.ADMIN_DB_NAME || 'krikbuzz_admin',
   eventBusAdapter: (process.env.EVENT_BUS_ADAPTER || 'ipc').toLowerCase(),
   redisUrl: process.env.REDIS_URL || 'redis://localhost:6379',
   demoMatchId: process.env.DEMO_MATCH_ID || 'demo',

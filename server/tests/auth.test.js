@@ -6,6 +6,7 @@ import bcrypt from 'bcrypt';
 import { clearTestDb, startTestDb, stopTestDb } from './setup.js';
 import { createApp } from '../src/app.js';
 import { User } from '../src/modules/users/user.model.js';
+import { getAdminModel } from '../src/modules/admin/admin.model.js';
 import { requireAuth, requireRole } from '../src/middleware/auth.js';
 
 let app;
@@ -125,5 +126,59 @@ describe('Auth module', () => {
       .set('Authorization', `Bearer ${loginRes.body.token}`);
     assert.equal(adminAttempt.status, 200);
     assert.equal(adminAttempt.body.ok, true);
+  });
+
+  it('authenticates admins strictly from the separate admin database without touching fan users', async () => {
+    const Admin = getAdminModel();
+    await Admin.deleteMany({});
+    const fanEmail = 'shared@example.com';
+
+    const fanRes = await request(app)
+      .post('/api/auth/signup')
+      .send({ name: 'Fan Shared', email: fanEmail, password: 'fanpassword123' });
+    assert.equal(fanRes.status, 201);
+    assert.equal(fanRes.body.user.role, 'fan');
+
+    // Fan cannot sign in on the admin endpoint.
+    const fanAdminLogin = await request(app)
+      .post('/api/admin/auth/login')
+      .send({ email: fanEmail, password: 'fanpassword123' });
+    assert.equal(fanAdminLogin.status, 401);
+
+    await Admin.create({
+      name: 'Separate Admin',
+      email: fanEmail,
+      passwordHash: await bcrypt.hash('adminseparate123', 10),
+      role: 'admin',
+    });
+
+    const badAdmin = await request(app)
+      .post('/api/admin/auth/login')
+      .send({ email: fanEmail, password: 'wrongpassword' });
+    assert.equal(badAdmin.status, 401);
+
+    const okAdmin = await request(app)
+      .post('/api/admin/auth/login')
+      .send({ email: fanEmail, password: 'adminseparate123' });
+    assert.equal(okAdmin.status, 200);
+    assert.equal(okAdmin.body.user.role, 'admin');
+    assert.equal(okAdmin.body.user.authScope, 'admin_db');
+
+    const meRes = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${okAdmin.body.token}`);
+    assert.equal(meRes.status, 200);
+    assert.equal(meRes.body.user.role, 'admin');
+    assert.equal(meRes.body.user.authScope, 'admin_db');
+
+    const overviewRes = await request(app)
+      .get('/api/test-admin-only')
+      .set('Authorization', `Bearer ${okAdmin.body.token}`);
+    assert.equal(overviewRes.status, 200);
+
+    // Fan record in primary DB remains completely untouched as role=fan.
+    const fanDoc = await User.findOne({ email: fanEmail }).lean();
+    assert.equal(fanDoc.role, 'fan');
+    await Admin.deleteMany({});
   });
 });

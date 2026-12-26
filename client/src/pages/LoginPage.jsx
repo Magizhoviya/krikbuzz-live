@@ -98,6 +98,12 @@ export function LoginPage() {
             Create an account
           </Link>
         </p>
+        <p className="mt-2 text-xs text-muted">
+          Match administrator?{' '}
+          <Link to="/admin/login" className="font-medium text-accent hover:underline">
+            Admin sign in
+          </Link>
+        </p>
       </div>
     </AppShell>
   );
