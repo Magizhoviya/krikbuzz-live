@@ -37,8 +37,8 @@ export function AppShell({ children, hideFooterOnMobile = false }) {
     : MOBILE_LINKS;
 
   return (
-    <div className="flex min-h-screen flex-col bg-canvas text-ink">
-      <header className="sticky top-0 z-30 border-b border-rule bg-secondary/95 backdrop-blur-none">
+    <div className="flex min-h-screen w-full max-w-full flex-col overflow-x-hidden bg-canvas text-ink">
+      <header className="sticky top-0 z-30 w-full border-b border-rule bg-secondary/95 backdrop-blur-none">
         <div className="mx-auto flex h-12 max-w-7xl items-center justify-between gap-4 px-4">
           <Link to="/" className="flex items-center gap-2 shrink-0">
             <span className="inline-block h-2.5 w-2.5 rounded-sm bg-accent" aria-hidden="true" />
@@ -119,7 +119,7 @@ export function AppShell({ children, hideFooterOnMobile = false }) {
         </div>
       </header>
 
-      <main className="flex-1 pb-16 md:pb-8">{children}</main>
+      <main className="min-w-0 w-full flex-1 pb-16 md:pb-8">{children}</main>
 
       <footer
         className={`border-t border-rule bg-secondary px-4 py-4 text-xs text-muted ${

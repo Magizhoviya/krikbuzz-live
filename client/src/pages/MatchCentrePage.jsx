@@ -107,7 +107,7 @@ export function MatchCentrePage() {
               <div
                 role="tablist"
                 aria-label="Match centre sections"
-                className="flex overflow-x-auto border-b border-rule bg-secondary px-2 md:mt-4 md:bg-transparent md:px-0"
+                className="no-scrollbar flex w-full overflow-x-auto border-b border-rule bg-secondary px-2 md:mt-4 md:bg-transparent md:px-0"
               >
                 {TABS.map((tab, index) => {
                   const selected = activeTab === tab.id;
@@ -173,7 +173,9 @@ export function MatchCentrePage() {
                             >
                               <div className="t-label flex items-center justify-between gap-3 text-muted tabular">
                                 <span>Ov {ov.over}</span>
-                                <span className="font-semibold text-ink">{ov.runs} runs</span>
+                                <span className="font-semibold text-ink">
+                                  {ov.runs} run{ov.runs === 1 ? '' : 's'}
+                                </span>
                               </div>
                               <div className="mt-1.5 flex items-center gap-1">
                                 {(ov.tokens || []).map((tok, i) => (

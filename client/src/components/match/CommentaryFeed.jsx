@@ -40,7 +40,10 @@ export function CommentaryFeed({ balls = [], maxItems = 60 }) {
               Inn {group.innings} · Over {group.over}
             </span>
             <span className="tabular text-[11px] text-muted">
-              {group.balls.reduce((sum, b) => sum + (b.totalRuns || 0), 0)} runs in view
+              {(() => {
+                const total = group.balls.reduce((sum, b) => sum + (b.totalRuns || 0), 0);
+                return `${total} run${total === 1 ? '' : 's'} in view`;
+              })()}
             </span>
           </div>
           <ul className="divide-y divide-rule">
@@ -50,7 +53,7 @@ export function CommentaryFeed({ balls = [], maxItems = 60 }) {
               return (
                 <motion.li
                   key={ball.id || ball.seq}
-                  initial={{ opacity: 0, y: -4 }}
+                  initial={false}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.22 }}
                   className={`flex items-start gap-3 py-2.5 text-sm ${
