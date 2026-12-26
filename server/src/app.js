@@ -10,6 +10,7 @@ import { createSlidingWindowLimiter } from './middleware/rateLimit.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { createMatchesRouter } from './modules/matches/match.routes.js';
 import { createAdminRouter } from './modules/admin/admin.routes.js';
+import { notificationsRouter } from './modules/notifications/notification.routes.js';
 import { reportMessage, reportSchema } from './modules/moderation/moderation.admin.service.js';
 import { createCricketProvider } from './modules/realMatches/cricketProvider.service.js';
 
@@ -58,6 +59,7 @@ export function createApp({
   });
 
   app.use('/api/auth', authRouter);
+  app.use('/api/notifications', notificationsRouter);
   app.use('/api/matches', createMatchesRouter({ getEventBus, chatLimiter, askLimiter }));
   app.get('/api/real-matches', realMatchesLimiter, async (_req, res, next) => {
     try {

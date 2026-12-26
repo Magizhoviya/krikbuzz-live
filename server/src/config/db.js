@@ -1,18 +1,22 @@
 import mongoose from 'mongoose';
 import { logger } from '../utils/logger.js';
 
-export async function connectDb(uri) {
+export async function connectDb(uri, { dbName = 'krikbuzz' } = {}) {
   mongoose.set('strictQuery', true);
+  mongoose.connection.removeAllListeners('disconnected');
+  mongoose.connection.removeAllListeners('reconnected');
+  mongoose.connection.removeAllListeners('error');
   mongoose.connection.on('disconnected', () => logger.warn('MongoDB disconnected'));
   mongoose.connection.on('reconnected', () => logger.info('MongoDB reconnected'));
   mongoose.connection.on('error', (err) =>
     logger.error('MongoDB connection error', { err: err.message })
   );
   await mongoose.connect(uri, {
+    dbName: process.env.MONGODB_DB_NAME || dbName,
     maxPoolSize: 20,
     serverSelectionTimeoutMS: 10000,
   });
-  logger.info('Connected to MongoDB');
+  logger.info('Connected to MongoDB', { database: mongoose.connection.db?.databaseName });
   return mongoose.connection;
 }
 

@@ -8,6 +8,8 @@
     "dev": "node --watch src/server.js",
     "worker": "node src/modules/simulator/worker.js",
     "seed": "node src/scripts/seed.js",
+    "init:db": "node src/scripts/initializeDb.js",
+    "seed:demo": "node src/scripts/seedDemoData.js",
     "verify:db": "node src/scripts/verifyDb.js",
     "verify:integrations": "node src/scripts/verifyIntegrations.js",
     "loadtest:ws": "node src/scripts/loadTestWs.js",

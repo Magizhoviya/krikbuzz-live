@@ -5,6 +5,7 @@ import { getEffectiveModeration, User } from '../users/user.model.js';
 import { ChatMessage } from '../chat/chat.model.js';
 import { ModerationAction } from './moderationAction.model.js';
 import { ChatReport } from './chatReport.model.js';
+import { Notification } from '../notifications/notification.model.js';
 
 export const MUTE_DURATIONS = {
   '10m': 10 * 60 * 1000,
@@ -74,6 +75,14 @@ export async function warnUser({ userId, admin, reason, eventBus }) {
     status: 'applied',
   });
 
+  await Notification.create({
+    userId: user._id,
+    type: 'warning',
+    title: 'Moderator warning',
+    message: reason,
+    metadata: { actionId: audit._id.toString() },
+  });
+
   await publishModerationEvent(eventBus, {
     type: 'user_moderation_updated',
     scope: 'global',
@@ -112,6 +121,14 @@ export async function muteUser({ userId, admin, reason, duration, eventBus }) {
     status: 'applied',
   });
 
+  await Notification.create({
+    userId: user._id,
+    type: 'mute',
+    title: `Muted from chat (${duration})`,
+    message: `${reason} (until ${expiresAt.toISOString()})`,
+    metadata: { actionId: audit._id.toString(), duration, expiresAt },
+  });
+
   const effective = getEffectiveModeration(user);
   await publishModerationEvent(eventBus, {
     type: 'user_moderation_updated',
@@ -145,6 +162,14 @@ export async function banUser({ userId, admin, reason, eventBus }) {
     status: 'applied',
   });
 
+  await Notification.create({
+    userId: user._id,
+    type: 'ban',
+    title: 'Blocked from fan chat',
+    message: reason,
+    metadata: { actionId: audit._id.toString() },
+  });
+
   const effective = getEffectiveModeration(user);
   await publishModerationEvent(eventBus, {
     type: 'user_moderation_updated',
@@ -175,6 +200,14 @@ export async function unbanUser({ userId, admin, reason, eventBus }) {
     adminId: admin._id,
     adminName: admin.name,
     status: 'lifted',
+  });
+
+  await Notification.create({
+    userId: user._id,
+    type: 'unban',
+    title: 'Chat access restored',
+    message: reason,
+    metadata: { actionId: audit._id.toString() },
   });
 
   await publishModerationEvent(eventBus, {

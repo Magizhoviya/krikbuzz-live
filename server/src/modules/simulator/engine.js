@@ -2,6 +2,8 @@ import { withTransaction } from '../../config/db.js';
 import { Match } from '../matches/match.model.js';
 import { Innings } from '../innings/innings.model.js';
 import { Ball } from '../balls/ball.model.js';
+import { BattingScorecard } from '../scorecards/battingScorecard.model.js';
+import { BowlingScorecard } from '../scorecards/bowlingScorecard.model.js';
 import { buildInitialInnings } from '../innings/innings.service.js';
 import {
   computeRunRate,
@@ -572,6 +574,63 @@ export async function simulateNextBall(
 
     await innings.save({ session });
     await match.save({ session });
+
+    // Keep normalized BattingScorecard and BowlingScorecard collections in sync inside the same transaction.
+    await BattingScorecard.findOneAndUpdate(
+      {
+        matchId,
+        cycle: match.cycle,
+        innings: createdBall.innings,
+        playerId: createdBall.batterId,
+      },
+      {
+        $set: {
+          team: innings.battingTeam,
+          name: createdBall.batter,
+          order: innings.battingStats.find((b) => b.playerId === createdBall.batterId)?.order || 1,
+          runs: innings.battingStats.find((b) => b.playerId === createdBall.batterId)?.runs || 0,
+          balls: innings.battingStats.find((b) => b.playerId === createdBall.batterId)?.balls || 0,
+          fours: innings.battingStats.find((b) => b.playerId === createdBall.batterId)?.fours || 0,
+          sixes: innings.battingStats.find((b) => b.playerId === createdBall.batterId)?.sixes || 0,
+          strikeRate:
+            innings.battingStats.find((b) => b.playerId === createdBall.batterId)?.strikeRate || 0,
+          isOut: Boolean(
+            innings.battingStats.find((b) => b.playerId === createdBall.batterId)?.isOut
+          ),
+          dismissalText:
+            innings.battingStats.find((b) => b.playerId === createdBall.batterId)?.dismissalText ||
+            'not out',
+          bowlerId:
+            innings.battingStats.find((b) => b.playerId === createdBall.batterId)?.bowlerId || null,
+          didBat: true,
+        },
+      },
+      { session, upsert: true }
+    );
+
+    await BowlingScorecard.findOneAndUpdate(
+      {
+        matchId,
+        cycle: match.cycle,
+        innings: createdBall.innings,
+        playerId: bowlerStat.playerId,
+      },
+      {
+        $set: {
+          team: innings.bowlingTeam,
+          name: bowlerStat.name,
+          legalBalls: bowlerStat.legalBalls,
+          overs: bowlerStat.overs,
+          maidens: bowlerStat.maidens,
+          runsConceded: bowlerStat.runsConceded,
+          wickets: bowlerStat.wickets,
+          economy: bowlerStat.economy,
+          wides: bowlerStat.wides,
+          noBalls: bowlerStat.noBalls,
+        },
+      },
+      { session, upsert: true }
+    );
 
     return {
       committed: true,

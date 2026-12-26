@@ -6,22 +6,28 @@ import { User } from '../modules/users/user.model.js';
 import { Match } from '../modules/matches/match.model.js';
 import { Innings } from '../modules/innings/innings.model.js';
 import { Ball } from '../modules/balls/ball.model.js';
+import { BattingScorecard } from '../modules/scorecards/battingScorecard.model.js';
+import { BowlingScorecard } from '../modules/scorecards/bowlingScorecard.model.js';
 import { Prediction } from '../modules/predictions/prediction.model.js';
 import { ChatMessage } from '../modules/chat/chat.model.js';
 import { SimulatorLease } from '../modules/simulator/lease.model.js';
 import { ModerationAction } from '../modules/moderation/moderationAction.model.js';
 import { ChatReport } from '../modules/moderation/chatReport.model.js';
+import { Notification } from '../modules/notifications/notification.model.js';
 
 const MODELS = [
   User,
   Match,
   Innings,
   Ball,
+  BattingScorecard,
+  BowlingScorecard,
   Prediction,
   ChatMessage,
   SimulatorLease,
   ModerationAction,
   ChatReport,
+  Notification,
 ];
 
 /**
