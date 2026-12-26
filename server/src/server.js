@@ -77,20 +77,41 @@ async function start() {
   });
   await wsGateway.ready;
 
-  server.listen(env.port, () => {
-    logger.info('API server listening', { port: env.port, eventBus: eventBus.type });
+  server.listen(env.port, '0.0.0.0', () => {
+    logger.info('API server listening', {
+      host: '0.0.0.0',
+      port: env.port,
+      env: env.nodeEnv,
+      eventBus: eventBus.type,
+    });
   });
 
+  let shuttingDown = false;
   const shutdown = async (signal) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
     logger.info('Shutting down server', { signal });
-    await wsGateway.close();
-    server.close();
-    if (worker && !worker.killed) {
-      worker.kill('SIGTERM');
+    const forceTimer = setTimeout(() => {
+      logger.warn('Forced exit after shutdown timeout');
+      process.exit(1);
+    }, 10000);
+    forceTimer.unref?.();
+
+    try {
+      await wsGateway.close();
+      await new Promise((resolve) => server.close(() => resolve()));
+      if (worker && !worker.killed) {
+        worker.kill('SIGTERM');
+      }
+      await eventBus.close();
+      await disconnectDb();
+      clearTimeout(forceTimer);
+      process.exit(0);
+    } catch (err) {
+      logger.error('Error during graceful shutdown', { err: err.message });
+      clearTimeout(forceTimer);
+      process.exit(1);
     }
-    await eventBus.close();
-    await disconnectDb();
-    process.exit(0);
   };
 
   process.on('SIGINT', () => void shutdown('SIGINT'));

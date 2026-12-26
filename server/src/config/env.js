@@ -17,11 +17,26 @@ function toBool(value, fallback) {
   return String(value).toLowerCase() === 'true';
 }
 
+function normalizeOrigin(origin) {
+  return String(origin || '')
+    .trim()
+    .replace(/\/+$/, '');
+}
+
+export function getAllowedOrigins() {
+  const raw = [process.env.FRONTEND_URL || '', process.env.CLIENT_ORIGIN || env.clientOrigin || '']
+    .join(',')
+    .split(',')
+    .map(normalizeOrigin)
+    .filter(Boolean);
+  return [...new Set(raw)];
+}
+
 export const env = {
   port: toInt(process.env.PORT, 5000),
   nodeEnv: process.env.NODE_ENV || 'development',
   isTest: process.env.NODE_ENV === 'test',
-  clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
+  clientOrigin: process.env.FRONTEND_URL || process.env.CLIENT_ORIGIN || 'http://localhost:5173',
   mongodbUri: process.env.MONGODB_URI || '',
   get jwtSecret() {
     return process.env.JWT_SECRET || '';

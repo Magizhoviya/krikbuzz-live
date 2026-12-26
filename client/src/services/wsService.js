@@ -1,4 +1,5 @@
 import { apiClient } from '../api/client.js';
+import { getWsEndpoint } from '../config/runtime.js';
 
 const STORAGE_PREFIX = 'krikbuzz:lastSeq:';
 
@@ -27,17 +28,11 @@ function buildWsUrl(matchId, since) {
   } catch {
     token = null;
   }
-  const configured = import.meta.env.VITE_WS_URL;
-  if (configured) {
-    const url = new URL(configured);
-    url.searchParams.set('matchId', matchId);
-    url.searchParams.set('since', String(since));
-    if (token) url.searchParams.set('token', token);
-    return url.toString();
-  }
-  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  const tokenParam = token ? `&token=${encodeURIComponent(token)}` : '';
-  return `${protocol}//${window.location.host}/ws?matchId=${encodeURIComponent(matchId)}&since=${encodeURIComponent(since)}${tokenParam}`;
+  const url = new URL(getWsEndpoint(), window.location.origin);
+  url.searchParams.set('matchId', matchId);
+  url.searchParams.set('since', String(since));
+  if (token) url.searchParams.set('token', token);
+  return url.toString();
 }
 
 /**

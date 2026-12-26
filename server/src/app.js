@@ -1,7 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
-import { env } from './config/env.js';
+import { env, getAllowedOrigins } from './config/env.js';
 import { getDbHealth } from './config/db.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { requireAuth } from './middleware/auth.js';
@@ -27,10 +27,33 @@ export function createApp({
   const getEventBus = () => eventBus;
   const realProvider = cricketProvider || createCricketProvider();
 
+  if (env.nodeEnv === 'production') {
+    // Render/reverse proxies forward real client IPs via X-Forwarded-For for rate limits.
+    app.set('trust proxy', 1);
+  }
+
   app.use(helmet());
   app.use(
     cors({
-      origin: env.clientOrigin.split(',').map((item) => item.trim()),
+      origin: (origin, callback) => {
+        if (!origin) return callback(null, true);
+        const normalized = origin.trim().replace(/\/+$/, '');
+        const allowed = getAllowedOrigins();
+        if (allowed.includes(normalized)) {
+          return callback(null, true);
+        }
+        if (env.nodeEnv !== 'production') {
+          try {
+            const host = new URL(normalized).hostname;
+            if (host === 'localhost' || host === '127.0.0.1') {
+              return callback(null, true);
+            }
+          } catch {
+            // Fall through to reject malformed origins.
+          }
+        }
+        return callback(null, false);
+      },
       credentials: true,
     })
   );

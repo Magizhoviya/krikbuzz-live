@@ -6,7 +6,7 @@ import { formatScoreboard } from '../scoreboard/scoreboard.service.js';
 import { invalidateMatchReadCache } from '../matches/match.service.js';
 import { invalidateLeaderboardCache } from '../leaderboard/leaderboard.service.js';
 import { BUS_CHANNELS } from '../../config/eventBus.js';
-import { env } from '../../config/env.js';
+import { env, getAllowedOrigins } from '../../config/env.js';
 import { logger } from '../../utils/logger.js';
 
 const MAX_BUFFER_SIZE = 500;
@@ -16,19 +16,17 @@ const MAX_REPLAY_BALLS = 200;
 function isAllowedOrigin(origin) {
   // Non-browser clients (CLI, tests, mobile native) omit Origin.
   if (!origin) return true;
+  const normalized = origin.trim().replace(/\/+$/, '');
   if (env.nodeEnv !== 'production') {
     try {
-      const host = new URL(origin).hostname;
+      const host = new URL(normalized).hostname;
       if (host === 'localhost' || host === '127.0.0.1') return true;
     } catch {
       return false;
     }
   }
-  const allowed = env.clientOrigin
-    .split(',')
-    .map((item) => item.trim())
-    .filter(Boolean);
-  return allowed.includes(origin);
+  const allowed = getAllowedOrigins();
+  return allowed.includes(normalized);
 }
 
 function resolveUserIdFromToken(token) {
