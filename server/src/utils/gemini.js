@@ -24,10 +24,16 @@ export async function generateGeminiContent({
   temperature = 0.2,
   maxOutputTokens = 160,
   timeoutMs = env.geminiTimeoutMs,
+  modelOverride = null,
   fetchFn = globalThis.fetch,
 }) {
   const apiKey = (process.env.GEMINI_API_KEY || env.geminiApiKey || '').trim();
-  const model = (process.env.GEMINI_MODEL || env.geminiModel || 'gemini-3.5-flash-lite').trim();
+  const model = (
+    modelOverride ||
+    process.env.GEMINI_MODEL ||
+    env.geminiModel ||
+    'gemini-3.5-flash-lite'
+  ).trim();
 
   if (!apiKey) {
     throw new GeminiUnavailableError('Gemini API key is not configured.');

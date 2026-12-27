@@ -56,9 +56,15 @@ export const env = {
   simulatorLeaseRenewMs: toInt(process.env.SIMULATOR_LEASE_RENEW_MS, 4000),
   geminiApiKey: process.env.GEMINI_API_KEY || '',
   geminiModel: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+  geminiModerationFallbackModels: (
+    process.env.GEMINI_MODERATION_FALLBACK_MODELS || 'gemini-3.1-flash-lite'
+  )
+    .split(',')
+    .map((m) => m.trim())
+    .filter(Boolean),
   geminiTimeoutMs: toInt(process.env.GEMINI_TIMEOUT_MS, 10000),
   moderationTimeoutMs: toInt(process.env.MODERATION_TIMEOUT_MS, 10000),
-  commentaryMaxRpm: toInt(process.env.COMMENTARY_MAX_RPM, 12),
+  commentaryMaxRpm: toInt(process.env.COMMENTARY_MAX_RPM, 2),
   commentaryQueueMax: toInt(process.env.COMMENTARY_QUEUE_MAX, 15),
   cricketApiKey: process.env.CRICKET_API_KEY || '',
   cricketApiBaseUrl: process.env.CRICKET_API_BASE_URL || 'https://api.cricapi.com/v1',

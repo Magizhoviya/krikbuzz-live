@@ -3,6 +3,8 @@ import { BUS_CHANNELS } from '../../config/eventBus.js';
 import { Ball } from '../balls/ball.model.js';
 import { generateGeminiContent, isGeminiConfigured } from '../../utils/gemini.js';
 
+const QUOTA_COOLDOWN_MS = 30 * 60 * 1000; // 30m pause on 429 so chat moderation keeps quota.
+
 function sanitizeCommentaryLine(raw) {
   const cleaned = String(raw || '')
     .replace(/[`*_#<>]/g, '')
@@ -12,6 +14,10 @@ function sanitizeCommentaryLine(raw) {
   // Keep commentary to one crisp broadcast sentence.
   const clipped = cleaned.length > 160 ? `${cleaned.slice(0, 157).trimEnd()}...` : cleaned;
   return clipped;
+}
+
+function isKeyMomentBall(ball) {
+  return Boolean(ball?.wicket || ball?.runs === 4 || ball?.runs === 6);
 }
 
 async function defaultGenerator(ball) {
@@ -44,6 +50,8 @@ async function defaultGenerator(ball) {
 /**
  * Bounded, rate-limited background queue that upgrades system commentary to AI
  * commentary after the ball event has already been broadcast to clients.
+ * Reserves free-tier Gemini quota for chat moderation by only enhancing key
+ * moments (4s, 6s, wickets) and pausing automatically on HTTP 429.
  */
 export function createCommentaryQueue({
   eventBus,
@@ -51,10 +59,12 @@ export function createCommentaryQueue({
   maxRpm = env.commentaryMaxRpm,
   generator = defaultGenerator,
   isEnabled = isGeminiConfigured,
+  keyEventsOnly = generator === defaultGenerator,
 } = {}) {
   const queue = [];
   const callTimestamps = [];
   let processing = false;
+  let quotaCooldownUntil = 0;
 
   const stats = {
     queueLength: 0,
@@ -68,6 +78,7 @@ export function createCommentaryQueue({
   };
 
   function canCallNow() {
+    if (Date.now() < quotaCooldownUntil) return false;
     const cutoff = Date.now() - 60000;
     while (callTimestamps.length > 0 && callTimestamps[0] <= cutoff) {
       callTimestamps.shift();
@@ -77,6 +88,10 @@ export function createCommentaryQueue({
 
   async function processOne(ball) {
     if (!isEnabled()) {
+      stats.fallbackCount += 1;
+      return;
+    }
+    if (keyEventsOnly && !isKeyMomentBall(ball)) {
       stats.fallbackCount += 1;
       return;
     }
@@ -118,6 +133,9 @@ export function createCommentaryQueue({
       stats.errorCount += 1;
       stats.fallbackCount += 1;
       stats.lastError = err.message;
+      if (/429/i.test(String(err?.message || ''))) {
+        quotaCooldownUntil = Date.now() + QUOTA_COOLDOWN_MS;
+      }
       // Ball already holds varied system commentary, so failure is silent to viewers.
     }
   }
@@ -159,6 +177,8 @@ export function createCommentaryQueue({
       configured: isEnabled(),
       maxQueueSize,
       maxRpm,
+      keyEventsOnly,
+      cooldownActive: Date.now() < quotaCooldownUntil,
       ...stats,
     }),
   };

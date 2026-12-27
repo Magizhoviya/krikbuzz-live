@@ -50,7 +50,7 @@ services:
       - key: MODERATION_TIMEOUT_MS
         value: "10000"
       - key: COMMENTARY_MAX_RPM
-        value: "12"
+        value: "2"
       - key: COMMENTARY_QUEUE_MAX
         value: "15"
       - key: CRICKET_API_KEY
