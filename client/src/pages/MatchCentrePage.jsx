@@ -242,7 +242,11 @@ export function MatchCentrePage() {
                   />
                 ) : null}
                 {activeTab === 'leaderboard' ? (
-                  <LeaderboardPanel matchId={id} refreshSignal={predictionRefresh} />
+                  <LeaderboardPanel
+                    matchId={id}
+                    refreshSignal={predictionRefresh}
+                    cycleHint={scoreboard?.cycle}
+                  />
                 ) : null}
                 {activeTab === 'chat' ? (
                   <ChatPanel

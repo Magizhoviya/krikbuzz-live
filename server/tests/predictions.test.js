@@ -256,4 +256,96 @@ describe('Predictions & leaderboard', () => {
       .send({ innings: 1, over: 1, bucket: '6-10' });
     assert.equal(okPred.status, 201);
   });
+
+  it('includes krikbuzz_admin accounts and supports scope=all cumulative leaderboard', async () => {
+    const bcrypt = (await import('bcrypt')).default;
+    const { getAdminModel } = await import('../src/modules/admin/admin.model.js');
+    const Admin = getAdminModel();
+    await Admin.deleteMany({});
+
+    const adminDoc = await Admin.create({
+      name: 'Match Admin',
+      email: 'lb-admin@example.com',
+      passwordHash: await bcrypt.hash('adminsecret123', 10),
+      role: 'admin',
+    });
+    const adminLogin = await request(app)
+      .post('/api/admin/auth/login')
+      .send({ email: 'lb-admin@example.com', password: 'adminsecret123' });
+    assert.equal(adminLogin.status, 200);
+
+    const fan = await createUser('Fan One', 'fan1@example.com');
+
+    // Cycle 1: fan predicts over 1 (scores 3 pts).
+    await request(app)
+      .post('/api/matches/demo/predictions')
+      .set('Authorization', `Bearer ${fan.token}`)
+      .send({ innings: 1, over: 1, bucket: '0-5' });
+    await settleOverPredictions({
+      matchId: 'demo',
+      cycle: 1,
+      innings: 1,
+      over: 1,
+      actualRuns: 7,
+      voided: false,
+    });
+
+    // Advance to cycle 2: admin predicts over 1 (scores 10 pts) and over 2 (scores 0 pts).
+    await Match.updateOne({ matchId: 'demo' }, { $set: { cycle: 2, lastStartedOver: 0 } });
+    await request(app)
+      .post('/api/matches/demo/predictions')
+      .set('Authorization', `Bearer ${adminLogin.body.token}`)
+      .send({ innings: 1, over: 1, bucket: '0-5' });
+    await request(app)
+      .post('/api/matches/demo/predictions')
+      .set('Authorization', `Bearer ${adminLogin.body.token}`)
+      .send({ innings: 1, over: 2, bucket: '0-5' });
+    await settleOverPredictions({
+      matchId: 'demo',
+      cycle: 2,
+      innings: 1,
+      over: 1,
+      actualRuns: 3,
+      voided: false,
+    });
+    await settleOverPredictions({
+      matchId: 'demo',
+      cycle: 2,
+      innings: 1,
+      over: 2,
+      actualRuns: 15,
+      voided: false,
+    });
+
+    // Cycle 2 leaderboard must include the krikbuzz_admin account.
+    const cycleRes = await request(app)
+      .get('/api/matches/demo/leaderboard')
+      .set('Authorization', `Bearer ${adminLogin.body.token}`);
+    assert.equal(cycleRes.status, 200);
+    assert.equal(cycleRes.body.scope, 'cycle');
+    assert.equal(cycleRes.body.entries.length, 1);
+    assert.equal(cycleRes.body.entries[0].userId, adminDoc._id.toString());
+    assert.equal(cycleRes.body.entries[0].name, 'Match Admin');
+    assert.equal(cycleRes.body.entries[0].role, 'admin');
+    assert.equal(cycleRes.body.entries[0].points, 10);
+    assert.equal(cycleRes.body.entries[0].wins, 1);
+    assert.equal(cycleRes.body.entries[0].losses, 1);
+    assert.equal(cycleRes.body.entries[0].winRate, 50);
+    assert.equal(cycleRes.body.entries[0].isCurrentUser, true);
+
+    // All-time leaderboard must show both admin (10 pts) and fan (3 pts).
+    const allRes = await request(app)
+      .get('/api/matches/demo/leaderboard?scope=all')
+      .set('Authorization', `Bearer ${fan.token}`);
+    assert.equal(allRes.status, 200);
+    assert.equal(allRes.body.scope, 'all');
+    assert.equal(allRes.body.entries.length, 2);
+    assert.equal(allRes.body.entries[0].rank, 1);
+    assert.equal(allRes.body.entries[0].name, 'Match Admin');
+    assert.equal(allRes.body.entries[1].rank, 2);
+    assert.equal(allRes.body.entries[1].name, 'Fan One');
+    assert.equal(allRes.body.entries[1].isCurrentUser, true);
+
+    await Admin.deleteMany({});
+  });
 });
